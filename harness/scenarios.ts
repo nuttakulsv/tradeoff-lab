@@ -67,6 +67,17 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    name: 'lost-answers',
+    title: 'Payment provider takes the money but never answers, from 5 s to 15 s',
+    concurrency: 16,
+    durationMs: 30_000,
+    provider: NORMAL,
+    timeline: [
+      { atMs: 5_000, label: 'answers lost', action: 'provider', provider: { loseAnswers: true } },
+      { atMs: 15_000, label: 'answers back', action: 'provider', provider: { loseAnswers: false } },
+    ],
+  },
+  {
     name: 'crash',
     title: 'kill -9 the inventory code at 8 s, restart at 13 s',
     concurrency: 16,

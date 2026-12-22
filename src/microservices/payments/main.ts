@@ -5,7 +5,7 @@ import { PaymentClient } from '../../shared/payment-client.js';
 import { PAYMENTS_DDL, findPayment, recordPayment } from '../../shared/payments-store.js';
 import { consume, enqueue, once, seen, type Envelope, type Outcome } from '../lib/bus.js';
 import { Runtime, runService } from '../lib/runtime.js';
-import { decidePayment } from './policy.js';
+import { decidePayment } from '../../shared/payment-policy.js';
 
 const RETRY_WINDOW_MS = Number(process.env.PAYMENT_RETRY_WINDOW_MS ?? 60_000);
 
@@ -30,12 +30,16 @@ class PaymentsHandler implements OnApplicationBootstrap {
   // so calling it again after a crash or a duplicate delivery returns the same charge.
   async charge(event: Envelope<{ amount: number }>, msg: JsMsg): Promise<Outcome> {
     if (await seen(this.runtime.db, event)) return;
-    const result = await this.client.charge(event.orderId, event.data.amount);
+    const now = Date.now(); // read once, so giving up always goes through chargeOrFind
+    const lastTry = now - msg.time.getTime() >= RETRY_WINDOW_MS;
+    const result = lastTry
+      ? await this.client.chargeOrFind(event.orderId, event.data.amount)
+      : await this.client.charge(event.orderId, event.data.amount);
     const decision = decidePayment(
       result,
       msg.info.deliveryCount,
       msg.time.getTime(),
-      Date.now(),
+      now,
       RETRY_WINDOW_MS,
     );
     if ('retryInMs' in decision) return decision;

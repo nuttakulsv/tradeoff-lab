@@ -57,6 +57,8 @@ export class RecoveryService implements OnApplicationBootstrap, OnApplicationShu
         if (charge === undefined) continue;
         if (charge?.status === 'captured')
           await this.orders.confirm(order.id, order.amount, charge.id);
+        else if (!charge && this.payments.canDefer)
+          await this.payments.defer(order.id, order.amount);
         else await this.orders.reject(order.id, 'PAYMENT_UNAVAILABLE');
       }
       if (rows.length) this.logger.log(`recovered ${rows.length} orders`);

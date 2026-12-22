@@ -1,0 +1,237 @@
+{
+  "variant": "microservices",
+  "scenario": "lost-answers",
+  "title": "Payment provider takes the money but never answers, from 5 s to 15 s",
+  "quick": false,
+  "netMs": 0,
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 24.3.0",
+    "node": "v24.22.1"
+  },
+  "ranAt": "2026-12-22T03:30:02.703Z",
+  "concurrency": 16,
+  "durationMs": 30000,
+  "coldStartMs": 738,
+  "memory": {
+    "idleRssMb": 474,
+    "peakRssMb": 551,
+    "brokerRssMb": 45
+  },
+  "requests": 1861,
+  "completed": 1861,
+  "confirmed": 1861,
+  "rejected": 0,
+  "reasons": {},
+  "errors": 0,
+  "errorRate": 0,
+  "throughput": 61.8,
+  "confirmedPerSecond": 61.8,
+  "requestMs": {
+    "p50": 5,
+    "p95": 27.4,
+    "p99": 158.3,
+    "max": 328.2
+  },
+  "e2eMs": {
+    "p50": 126.5,
+    "p95": 289.3,
+    "p99": 583.2,
+    "max": 12584.8
+  },
+  "slowAnswers": 16,
+  "serverMs": {
+    "p50": 99.8,
+    "p95": 203.6,
+    "p99": 288.4
+  },
+  "polls": 7782,
+  "duplicatesSent": 0,
+  "drainMs": 45,
+  "timeline": [
+    {
+      "label": "answers lost",
+      "atMs": 5057
+    },
+    {
+      "label": "answers back",
+      "atMs": 15049
+    }
+  ],
+  "series": [
+    {
+      "completed": 68,
+      "failed": 0
+    },
+    {
+      "completed": 130,
+      "failed": 0
+    },
+    {
+      "completed": 121,
+      "failed": 0
+    },
+    {
+      "completed": 123,
+      "failed": 0
+    },
+    {
+      "completed": 142,
+      "failed": 0
+    },
+    {
+      "completed": 16,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 34,
+      "failed": 0
+    },
+    {
+      "completed": 101,
+      "failed": 0
+    },
+    {
+      "completed": 88,
+      "failed": 0
+    },
+    {
+      "completed": 65,
+      "failed": 0
+    },
+    {
+      "completed": 67,
+      "failed": 0
+    },
+    {
+      "completed": 110,
+      "failed": 0
+    },
+    {
+      "completed": 127,
+      "failed": 0
+    },
+    {
+      "completed": 127,
+      "failed": 0
+    },
+    {
+      "completed": 114,
+      "failed": 0
+    },
+    {
+      "completed": 96,
+      "failed": 0
+    },
+    {
+      "completed": 113,
+      "failed": 0
+    },
+    {
+      "completed": 111,
+      "failed": 0
+    },
+    {
+      "completed": 92,
+      "failed": 0
+    },
+    {
+      "completed": 16,
+      "failed": 0
+    }
+  ],
+  "invariants": {
+    "orders": 1861,
+    "byStatus": {
+      "CONFIRMED": 1861
+    },
+    "byReason": {},
+    "stuck": 0,
+    "duplicateOrders": 0,
+    "stockLeaked": 0,
+    "stockOversold": 0,
+    "chargedWithoutOrder": 0,
+    "confirmedWithoutCharge": 0,
+    "missingNotifications": 0,
+    "providerRequests": 1957,
+    "ok": true
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 85.2,
+      "e2eP95": 144.9,
+      "longestWaitMs": 12250.5,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 59.6,
+      "e2eP95": 300,
+      "longestWaitMs": 12322,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 61.8,
+      "e2eP95": 289.3,
+      "longestWaitMs": 12584.8,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
+}

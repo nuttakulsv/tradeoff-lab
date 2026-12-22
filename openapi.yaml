@@ -3,7 +3,7 @@ info:
   title: tradeoff-lab orders API
   version: 0.1.0
   description: |
-    The public API both variants implement. The contract tests in contract/ check it from the
+    The public API every variant implements. The contract tests in contract/ check it from the
     outside. The variants are allowed to differ in one place: the monolith finishes an order
     before it answers (201, final status), the event-driven variant accepts it and answers 202
     with status PENDING. Clients poll GET /orders/{id} until the status is final.

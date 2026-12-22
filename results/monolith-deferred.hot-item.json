@@ -1,0 +1,153 @@
+{
+  "variant": "monolith-deferred",
+  "scenario": "hot-item",
+  "title": "100 mooncake boxes, 32 customers racing for them",
+  "quick": false,
+  "netMs": 0,
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 24.3.0",
+    "node": "v24.22.1"
+  },
+  "ranAt": "2026-12-22T03:02:33.447Z",
+  "concurrency": 32,
+  "durationMs": 10000,
+  "coldStartMs": 469,
+  "memory": {
+    "idleRssMb": 86,
+    "peakRssMb": 231,
+    "brokerRssMb": 0
+  },
+  "requests": 44217,
+  "completed": 44217,
+  "confirmed": 100,
+  "rejected": 44117,
+  "reasons": {
+    "OUT_OF_STOCK": 44117
+  },
+  "errors": 0,
+  "errorRate": 0,
+  "throughput": 4419,
+  "confirmedPerSecond": 10,
+  "requestMs": {
+    "p50": 6.4,
+    "p95": 11.7,
+    "p99": 17.4,
+    "max": 187.9
+  },
+  "e2eMs": {
+    "p50": 6.4,
+    "p95": 11.7,
+    "p99": 17.4,
+    "max": 187.9
+  },
+  "slowAnswers": 0,
+  "serverMs": {
+    "p50": 2.1,
+    "p95": 3.7,
+    "p99": 6
+  },
+  "polls": 0,
+  "duplicatesSent": 0,
+  "drainMs": 31,
+  "timeline": [],
+  "series": [
+    {
+      "completed": 100,
+      "failed": 2603
+    },
+    {
+      "completed": 0,
+      "failed": 4373
+    },
+    {
+      "completed": 0,
+      "failed": 4578
+    },
+    {
+      "completed": 0,
+      "failed": 4586
+    },
+    {
+      "completed": 0,
+      "failed": 4417
+    },
+    {
+      "completed": 0,
+      "failed": 4474
+    },
+    {
+      "completed": 0,
+      "failed": 4836
+    },
+    {
+      "completed": 0,
+      "failed": 4866
+    },
+    {
+      "completed": 0,
+      "failed": 4897
+    },
+    {
+      "completed": 0,
+      "failed": 4455
+    },
+    {
+      "completed": 0,
+      "failed": 32
+    }
+  ],
+  "invariants": {
+    "orders": 44217,
+    "byStatus": {
+      "CONFIRMED": 100,
+      "REJECTED": 44117
+    },
+    "byReason": {
+      "OUT_OF_STOCK": 44117
+    },
+    "stuck": 0,
+    "duplicateOrders": 0,
+    "stockLeaked": 0,
+    "stockOversold": 0,
+    "chargedWithoutOrder": 0,
+    "confirmedWithoutCharge": 0,
+    "missingNotifications": 0,
+    "providerRequests": 100,
+    "ok": true
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 10,
+      "e2eP95": 11.7,
+      "longestWaitMs": 187.9,
+      "rejected": 44117,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 9.9,
+      "e2eP95": 19.5,
+      "longestWaitMs": 318.1,
+      "rejected": 29705,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 10,
+      "e2eP95": 26.4,
+      "longestWaitMs": 187.8,
+      "rejected": 27003,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
+}

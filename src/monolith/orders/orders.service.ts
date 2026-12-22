@@ -68,6 +68,10 @@ export class OrdersService implements OnModuleInit {
     if (order.status !== 'PENDING') return { order, created: true };
 
     const payment = await this.payments.charge(order.id, order.amount!);
+    if (!payment.ok && payment.kind === 'unavailable' && this.payments.canDefer) {
+      await this.payments.defer(order.id, order.amount!);
+      return { order, created: true };
+    }
     order = payment.ok
       ? await this.confirm(order.id, order.amount!, payment.chargeId)
       : await this.reject(

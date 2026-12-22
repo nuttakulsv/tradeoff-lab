@@ -1,0 +1,237 @@
+{
+  "variant": "monolith-deferred",
+  "scenario": "payment-outage",
+  "title": "Payment provider down from 5 s to 15 s",
+  "quick": false,
+  "netMs": 0,
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 24.3.0",
+    "node": "v24.22.1"
+  },
+  "ranAt": "2026-12-22T03:03:27.100Z",
+  "concurrency": 16,
+  "durationMs": 30000,
+  "coldStartMs": 466,
+  "memory": {
+    "idleRssMb": 86,
+    "peakRssMb": 218,
+    "brokerRssMb": 0
+  },
+  "requests": 4914,
+  "completed": 4914,
+  "confirmed": 4914,
+  "rejected": 0,
+  "reasons": {},
+  "errors": 0,
+  "errorRate": 0,
+  "throughput": 163.6,
+  "confirmedPerSecond": 163.6,
+  "requestMs": {
+    "p50": 54.4,
+    "p95": 60.8,
+    "p99": 73.8,
+    "max": 458.8
+  },
+  "e2eMs": {
+    "p50": 54.5,
+    "p95": 60.8,
+    "p99": 73.8,
+    "max": 13073.9
+  },
+  "slowAnswers": 16,
+  "serverMs": {
+    "p50": 52.7,
+    "p95": 57,
+    "p99": 63.8
+  },
+  "polls": 3844,
+  "duplicatesSent": 0,
+  "drainMs": 27,
+  "timeline": [
+    {
+      "label": "provider down",
+      "atMs": 5001
+    },
+    {
+      "label": "provider back",
+      "atMs": 15002
+    }
+  ],
+  "series": [
+    {
+      "completed": 263,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 300,
+      "failed": 0
+    },
+    {
+      "completed": 4,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 272,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 296,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 301,
+      "failed": 0
+    },
+    {
+      "completed": 283,
+      "failed": 0
+    },
+    {
+      "completed": 296,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 291,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 16,
+      "failed": 0
+    }
+  ],
+  "invariants": {
+    "orders": 4914,
+    "byStatus": {
+      "CONFIRMED": 4914
+    },
+    "byReason": {},
+    "stuck": 0,
+    "duplicateOrders": 0,
+    "stockLeaked": 0,
+    "stockOversold": 0,
+    "chargedWithoutOrder": 0,
+    "confirmedWithoutCharge": 0,
+    "missingNotifications": 0,
+    "providerRequests": 5106,
+    "ok": true
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 163.6,
+      "e2eP95": 60.8,
+      "longestWaitMs": 13073.9,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 164.2,
+      "e2eP95": 62.4,
+      "longestWaitMs": 13120.1,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 159.1,
+      "e2eP95": 68.6,
+      "longestWaitMs": 13164.3,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
+}

@@ -18,9 +18,17 @@ interface Config {
   declineRate: number;
   unavailableRate: number;
   down: boolean;
+  /** Take the money, then hang up without answering. */
+  loseAnswers: boolean;
 }
 
-const defaults: Config = { latencyMs: 50, declineRate: 0, unavailableRate: 0, down: false };
+const defaults: Config = {
+  latencyMs: 50,
+  declineRate: 0,
+  unavailableRate: 0,
+  down: false,
+  loseAnswers: false,
+};
 let config: Config = { ...defaults, ...JSON.parse(process.env.PROVIDER_CONFIG ?? '{}') };
 const charges = new Map<string, Charge>();
 const byId = new Map<string, Charge>();
@@ -84,6 +92,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       charges.set(key, charge);
       byId.set(charge.id, charge);
     }
+    if (config.loseAnswers) return void res.destroy();
     return send(res, charge.status === 'captured' ? 201 : 402, charge);
   }
 

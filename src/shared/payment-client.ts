@@ -1,5 +1,7 @@
 export type ChargeResult =
-  { ok: true; chargeId: string } | { ok: false; kind: 'declined' | 'unavailable' };
+  | { ok: true; chargeId: string }
+  /** `unknown`: no answer, and the provider can't be asked whether it took the money. */
+  | { ok: false; kind: 'declined' | 'unavailable' | 'unknown' };
 
 export interface Charge {
   id: string;
@@ -29,6 +31,19 @@ export class PaymentClient {
     } catch {
       return { ok: false, kind: 'unavailable' };
     }
+  }
+
+  /**
+   * The last attempt before giving up. No answer to a charge does not mean no charge, so ask
+   * before telling anyone that the payment failed.
+   */
+  async chargeOrFind(orderId: string, amount: number): Promise<ChargeResult> {
+    const result = await this.charge(orderId, amount);
+    if (result.ok || result.kind === 'declined') return result;
+    const charge = await this.findCharge(orderId);
+    if (charge === undefined) return { ok: false, kind: 'unknown' };
+    if (charge?.status === 'captured') return { ok: true, chargeId: charge.id };
+    return { ok: false, kind: charge ? 'declined' : 'unavailable' };
   }
 
   /** undefined when the provider can't be reached, null when it has no charge for this order. */

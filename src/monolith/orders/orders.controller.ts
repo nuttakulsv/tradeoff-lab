@@ -39,7 +39,7 @@ export class OrdersController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { order, created } = await this.orders.place(body, key);
-    res.status(created ? 201 : 200);
+    res.status(!created ? 200 : order.status === 'PENDING' ? 202 : 201);
     return toView(order);
   }
 

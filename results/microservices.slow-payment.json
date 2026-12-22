@@ -3,21 +3,22 @@
   "scenario": "slow-payment",
   "title": "Payment provider takes 2 s per charge",
   "quick": false,
+  "netMs": 0,
   "machine": {
     "cpu": "Apple M2",
     "cores": 8,
     "memoryGb": 8,
     "os": "darwin 24.3.0",
-    "node": "v22.17.0"
+    "node": "v24.22.1"
   },
-  "ranAt": "2026-10-02T18:35:48.845Z",
+  "ranAt": "2026-12-22T03:28:52.563Z",
   "concurrency": 32,
   "durationMs": 20000,
-  "coldStartMs": 540,
+  "coldStartMs": 636,
   "memory": {
-    "idleRssMb": 564,
-    "peakRssMb": 625,
-    "brokerRssMb": 21
+    "idleRssMb": 441,
+    "peakRssMb": 484,
+    "brokerRssMb": 23
   },
   "requests": 320,
   "completed": 320,
@@ -26,29 +27,29 @@
   "reasons": {},
   "errors": 0,
   "errorRate": 0,
-  "throughput": 15.1,
-  "confirmedPerSecond": 15.1,
+  "throughput": 14.6,
+  "confirmedPerSecond": 14.6,
   "requestMs": {
-    "p50": 6.1,
-    "p95": 92.2,
-    "p99": 231.6,
-    "max": 232.6
+    "p50": 10.6,
+    "p95": 298.8,
+    "p99": 315.7,
+    "max": 323.1
   },
   "e2eMs": {
-    "p50": 2082.9,
-    "p95": 2360.4,
-    "p99": 2416,
-    "max": 2416.9
+    "p50": 2136.8,
+    "p95": 2640.1,
+    "p99": 2645,
+    "max": 2645.2
   },
   "slowAnswers": 320,
   "serverMs": {
-    "p50": 2050.7,
-    "p95": 2221.8,
-    "p99": 2259.6
+    "p50": 2096,
+    "p95": 2273.4,
+    "p99": 2301.1
   },
-  "polls": 11965,
+  "polls": 11732,
   "duplicatesSent": 0,
-  "drainMs": 21,
+  "drainMs": 36,
   "timeline": [],
   "series": [
     {
@@ -84,7 +85,35 @@
       "failed": 0
     },
     {
-      "completed": 32,
+      "completed": 8,
+      "failed": 0
+    },
+    {
+      "completed": 24,
+      "failed": 0
+    },
+    {
+      "completed": 4,
+      "failed": 0
+    },
+    {
+      "completed": 28,
+      "failed": 0
+    },
+    {
+      "completed": 3,
+      "failed": 0
+    },
+    {
+      "completed": 29,
+      "failed": 0
+    },
+    {
+      "completed": 1,
+      "failed": 0
+    },
+    {
+      "completed": 31,
       "failed": 0
     },
     {
@@ -109,34 +138,6 @@
     },
     {
       "completed": 32,
-      "failed": 0
-    },
-    {
-      "completed": 0,
-      "failed": 0
-    },
-    {
-      "completed": 20,
-      "failed": 0
-    },
-    {
-      "completed": 12,
-      "failed": 0
-    },
-    {
-      "completed": 7,
-      "failed": 0
-    },
-    {
-      "completed": 25,
-      "failed": 0
-    },
-    {
-      "completed": 5,
-      "failed": 0
-    },
-    {
-      "completed": 27,
       "failed": 0
     }
   ],
@@ -155,5 +156,37 @@
     "missingNotifications": 0,
     "providerRequests": 320,
     "ok": true
-  }
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 15,
+      "e2eP95": 2384.6,
+      "longestWaitMs": 2439.2,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 14.6,
+      "e2eP95": 2618.7,
+      "longestWaitMs": 2695.7,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 14.6,
+      "e2eP95": 2640.1,
+      "longestWaitMs": 2645.2,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
 }

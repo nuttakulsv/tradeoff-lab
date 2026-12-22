@@ -3,77 +3,121 @@
   "scenario": "baseline-c16",
   "title": "Happy path, 16 concurrent customers",
   "quick": false,
+  "netMs": 0,
   "machine": {
     "cpu": "Apple M2",
     "cores": 8,
     "memoryGb": 8,
     "os": "darwin 24.3.0",
-    "node": "v22.17.0"
+    "node": "v24.22.1"
   },
-  "ranAt": "2026-10-02T18:25:43.449Z",
+  "ranAt": "2026-12-22T03:27:52.289Z",
   "concurrency": 16,
   "durationMs": 20000,
-  "coldStartMs": 556,
+  "coldStartMs": 907,
   "memory": {
-    "idleRssMb": 511,
-    "peakRssMb": 617,
-    "brokerRssMb": 33
+    "idleRssMb": 381,
+    "peakRssMb": 529,
+    "brokerRssMb": 19
   },
-  "requests": 2783,
-  "completed": 2783,
-  "confirmed": 2783,
+  "requests": 2503,
+  "completed": 2503,
+  "confirmed": 2503,
   "rejected": 0,
   "reasons": {},
   "errors": 0,
   "errorRate": 0,
-  "throughput": 138.4,
-  "confirmedPerSecond": 138.4,
+  "throughput": 124.4,
+  "confirmedPerSecond": 124.4,
   "requestMs": {
-    "p50": 3.6,
-    "p95": 10.1,
-    "p99": 42.6
+    "p50": 3.4,
+    "p95": 24.1,
+    "p99": 64.6,
+    "max": 176.7
   },
   "e2eMs": {
-    "p50": 110.7,
-    "p95": 154.6,
-    "p99": 185.8
+    "p50": 112.6,
+    "p95": 187.5,
+    "p99": 270,
+    "max": 645
   },
+  "slowAnswers": 0,
   "serverMs": {
-    "p50": 91.8,
-    "p95": 105.8,
-    "p99": 130.2
+    "p50": 94.8,
+    "p95": 130.5,
+    "p99": 203.5
   },
-  "polls": 5696,
+  "polls": 5364,
   "duplicatesSent": 0,
-  "drainMs": 25,
+  "drainMs": 36,
   "timeline": [],
   "series": [
+    {
+      "completed": 50,
+      "failed": 0
+    },
+    {
+      "completed": 135,
+      "failed": 0
+    },
+    {
+      "completed": 128,
+      "failed": 0
+    },
+    {
+      "completed": 126,
+      "failed": 0
+    },
+    {
+      "completed": 119,
+      "failed": 0
+    },
+    {
+      "completed": 133,
+      "failed": 0
+    },
+    {
+      "completed": 135,
+      "failed": 0
+    },
+    {
+      "completed": 131,
+      "failed": 0
+    },
+    {
+      "completed": 144,
+      "failed": 0
+    },
+    {
+      "completed": 133,
+      "failed": 0
+    },
+    {
+      "completed": 128,
+      "failed": 0
+    },
+    {
+      "completed": 128,
+      "failed": 0
+    },
+    {
+      "completed": 91,
+      "failed": 0
+    },
+    {
+      "completed": 129,
+      "failed": 0
+    },
     {
       "completed": 107,
       "failed": 0
     },
     {
-      "completed": 144,
+      "completed": 125,
       "failed": 0
     },
     {
-      "completed": 124,
-      "failed": 0
-    },
-    {
-      "completed": 147,
-      "failed": 0
-    },
-    {
-      "completed": 144,
-      "failed": 0
-    },
-    {
-      "completed": 144,
-      "failed": 0
-    },
-    {
-      "completed": 144,
+      "completed": 143,
       "failed": 0
     },
     {
@@ -81,51 +125,11 @@
       "failed": 0
     },
     {
-      "completed": 144,
+      "completed": 133,
       "failed": 0
     },
     {
-      "completed": 142,
-      "failed": 0
-    },
-    {
-      "completed": 131,
-      "failed": 0
-    },
-    {
-      "completed": 136,
-      "failed": 0
-    },
-    {
-      "completed": 137,
-      "failed": 0
-    },
-    {
-      "completed": 144,
-      "failed": 0
-    },
-    {
-      "completed": 145,
-      "failed": 0
-    },
-    {
-      "completed": 137,
-      "failed": 0
-    },
-    {
-      "completed": 136,
-      "failed": 0
-    },
-    {
-      "completed": 144,
-      "failed": 0
-    },
-    {
-      "completed": 144,
-      "failed": 0
-    },
-    {
-      "completed": 142,
+      "completed": 138,
       "failed": 0
     },
     {
@@ -134,9 +138,9 @@
     }
   ],
   "invariants": {
-    "orders": 2783,
+    "orders": 2503,
     "byStatus": {
-      "CONFIRMED": 2783
+      "CONFIRMED": 2503
     },
     "byReason": {},
     "stuck": 0,
@@ -146,7 +150,39 @@
     "chargedWithoutOrder": 0,
     "confirmedWithoutCharge": 0,
     "missingNotifications": 0,
-    "providerRequests": 2783,
+    "providerRequests": 2503,
     "ok": true
-  }
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 134.4,
+      "e2eP95": 164.8,
+      "longestWaitMs": 433.5,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 72.9,
+      "e2eP95": 514.4,
+      "longestWaitMs": 2362.5,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 124.4,
+      "e2eP95": 187.5,
+      "longestWaitMs": 645,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
 }

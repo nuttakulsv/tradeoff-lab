@@ -3,92 +3,96 @@
   "scenario": "hot-item",
   "title": "100 mooncake boxes, 32 customers racing for them",
   "quick": false,
+  "netMs": 0,
   "machine": {
     "cpu": "Apple M2",
     "cores": 8,
     "memoryGb": 8,
     "os": "darwin 24.3.0",
-    "node": "v22.17.0"
+    "node": "v24.22.1"
   },
-  "ranAt": "2026-10-02T18:23:15.795Z",
+  "ranAt": "2026-12-22T03:09:46.187Z",
   "concurrency": 32,
   "durationMs": 10000,
-  "coldStartMs": 371,
+  "coldStartMs": 415,
   "memory": {
-    "idleRssMb": 109,
-    "peakRssMb": 198,
+    "idleRssMb": 104,
+    "peakRssMb": 239,
     "brokerRssMb": 0
   },
-  "requests": 40085,
-  "completed": 40085,
+  "requests": 53245,
+  "completed": 53245,
   "confirmed": 100,
-  "rejected": 39985,
+  "rejected": 53145,
   "reasons": {
-    "OUT_OF_STOCK": 39985
+    "OUT_OF_STOCK": 53145
   },
   "errors": 0,
   "errorRate": 0,
-  "throughput": 4006.2,
+  "throughput": 5322.1,
   "confirmedPerSecond": 10,
   "requestMs": {
-    "p50": 7.4,
-    "p95": 10.9,
-    "p99": 14.4
+    "p50": 5.3,
+    "p95": 10.1,
+    "p99": 14.4,
+    "max": 183.9
   },
   "e2eMs": {
-    "p50": 7.4,
-    "p95": 10.9,
-    "p99": 14.4
+    "p50": 5.3,
+    "p95": 10.1,
+    "p99": 14.4,
+    "max": 183.9
   },
+  "slowAnswers": 0,
   "serverMs": {
-    "p50": 2.5,
-    "p95": 3.8,
-    "p99": 5.4
+    "p50": 1.8,
+    "p95": 2.8,
+    "p99": 4.6
   },
   "polls": 0,
   "duplicatesSent": 0,
-  "drainMs": 24,
+  "drainMs": 28,
   "timeline": [],
   "series": [
     {
       "completed": 100,
-      "failed": 2316
+      "failed": 3552
     },
     {
       "completed": 0,
-      "failed": 3808
+      "failed": 5516
     },
     {
       "completed": 0,
-      "failed": 4191
+      "failed": 5495
     },
     {
       "completed": 0,
-      "failed": 4284
+      "failed": 5808
     },
     {
       "completed": 0,
-      "failed": 4309
+      "failed": 5576
     },
     {
       "completed": 0,
-      "failed": 4308
+      "failed": 5668
     },
     {
       "completed": 0,
-      "failed": 4312
+      "failed": 5864
     },
     {
       "completed": 0,
-      "failed": 3930
+      "failed": 5646
     },
     {
       "completed": 0,
-      "failed": 4155
+      "failed": 5049
     },
     {
       "completed": 0,
-      "failed": 4340
+      "failed": 4939
     },
     {
       "completed": 0,
@@ -96,13 +100,13 @@
     }
   ],
   "invariants": {
-    "orders": 40085,
+    "orders": 53245,
     "byStatus": {
       "CONFIRMED": 100,
-      "REJECTED": 39985
+      "REJECTED": 53145
     },
     "byReason": {
-      "OUT_OF_STOCK": 39985
+      "OUT_OF_STOCK": 53145
     },
     "stuck": 0,
     "duplicateOrders": 0,
@@ -113,5 +117,37 @@
     "missingNotifications": 0,
     "providerRequests": 100,
     "ok": true
-  }
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 10,
+      "e2eP95": 44.5,
+      "longestWaitMs": 236,
+      "rejected": 17366,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 10,
+      "e2eP95": 10.1,
+      "longestWaitMs": 183.9,
+      "rejected": 53145,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 10,
+      "e2eP95": 17.5,
+      "longestWaitMs": 198,
+      "rejected": 35243,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
 }

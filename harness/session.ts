@@ -1,6 +1,8 @@
 import { performance } from 'node:perf_hooks';
 import {
   PROVIDER_PORT,
+  PROXY_HEALTH_PORT,
+  PROXY_OFFSET,
   rssMb,
   startNats,
   startPostgres,
@@ -71,13 +73,42 @@ function spawnService(svc: ServiceSpec) {
   });
 }
 
+/**
+ * Puts a delay between every pair of processes that would sit on different machines: app to
+ * database, app to broker, gateway to service. Not in front of the customer or the payment
+ * provider, which are equally far away in every variant.
+ */
+async function startProxy(spec: VariantSpec, netMs: number) {
+  const hops = /^(DATABASE|NATS|ORDERS|INVENTORY)_URL$/;
+  const ports = new Set<number>();
+  for (const svc of spec.services) {
+    for (const key of Object.keys(svc.env).filter((k) => hops.test(k))) {
+      const url = new URL(svc.env[key]);
+      ports.add(Number(url.port));
+      url.port = String(Number(url.port) + PROXY_OFFSET);
+      svc.env[key] = url.href.replace(/\/$/, '');
+    }
+  }
+  const proxy = startProcess('latency-proxy', process.execPath, [
+    '--import',
+    'tsx',
+    'harness/latency-proxy.ts',
+    String(netMs),
+    ...[...ports].map(String),
+  ]);
+  await waitHealthy(`http://127.0.0.1:${PROXY_HEALTH_PORT}/health`);
+  return proxy;
+}
+
 /** Fresh databases, then every process of the variant, timed until all report healthy. */
 export async function startVariant(
   infra: Infra,
   name: VariantName,
   env: Record<string, string> = {},
+  netMs = 0,
 ): Promise<Running> {
   const spec = variantSpec(name, infra.pg.url, env);
+  const proxy = netMs ? await startProxy(spec, netMs) : undefined;
   for (const db of new Set(Object.values(spec.databases))) await infra.pg.recreate(db);
 
   const t0 = performance.now();
@@ -107,6 +138,7 @@ export async function startVariant(
     async stop() {
       // Gateway first so nothing new comes in, then the rest.
       for (const svc of [...spec.services].reverse()) await procs.get(svc.name)!.stop();
+      await proxy?.stop();
     },
   };
 }

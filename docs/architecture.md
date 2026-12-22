@@ -1,6 +1,6 @@
-# How the two variants work
+# How the variants work
 
-Both variants expose the same API (`openapi.yaml`) and use the same SQL for orders, stock and payments (`src/shared/`). What differs is where the boundaries are and how the parts talk.
+All variants expose the same API (`openapi.yaml`) and use the same SQL for orders, stock and payments (`src/shared/`). What differs is where the boundaries are and how the parts talk.
 
 ## Modular monolith
 
@@ -32,6 +32,34 @@ sequenceDiagram
 - Notifications are in-process events: fast, but lost if the process dies between commit and handler. The checks count these as `missing notification`.
 
 Code: `src/monolith/`.
+
+## Modular monolith, deferred payment
+
+The same process and code with `PAYMENT_MODE=deferred`. Only one path differs: what happens when a charge gets no answer.
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant O as orders module
+  participant P as payments module
+  participant G as Payment provider
+  C->>O: POST /orders
+  O->>P: charge(order), three short attempts
+  P-xG: no answer
+  O->>P: insert into payments.deferred
+  O-->>C: 202 PENDING, stock stays held
+  loop every due order, 250 ms to 4 s apart
+    P->>G: POST /charges (same Idempotency-Key)
+  end
+  G-->>P: captured
+  O->>O: CONFIRMED; delete from payments.deferred
+```
+
+- While the provider answers, this variant behaves like the plain monolith and returns 201.
+- After `PAYMENT_RETRY_WINDOW_MS` (60 s) it gives up, but only once the provider has confirmed that no charge exists.
+- If the process dies between the failed charge and the insert, `RecoveryService` puts the order into `payments.deferred`.
+
+Code: `src/monolith/orders/deferred-payments.service.ts`.
 
 ## Microservices, event-driven
 

@@ -3,20 +3,21 @@
   "scenario": "slow-payment",
   "title": "Payment provider takes 2 s per charge",
   "quick": false,
+  "netMs": 0,
   "machine": {
     "cpu": "Apple M2",
     "cores": 8,
     "memoryGb": 8,
     "os": "darwin 24.3.0",
-    "node": "v22.17.0"
+    "node": "v24.22.1"
   },
-  "ranAt": "2026-10-02T18:35:24.686Z",
+  "ranAt": "2026-12-22T03:21:35.310Z",
   "concurrency": 32,
   "durationMs": 20000,
-  "coldStartMs": 474,
+  "coldStartMs": 637,
   "memory": {
-    "idleRssMb": 111,
-    "peakRssMb": 127,
+    "idleRssMb": 95,
+    "peakRssMb": 108,
     "brokerRssMb": 0
   },
   "requests": 320,
@@ -26,29 +27,29 @@
   "reasons": {},
   "errors": 0,
   "errorRate": 0,
-  "throughput": 15.5,
-  "confirmedPerSecond": 15.5,
+  "throughput": 15.7,
+  "confirmedPerSecond": 15.7,
   "requestMs": {
-    "p50": 2048.3,
-    "p95": 2147.1,
-    "p99": 2158,
-    "max": 2162.4
+    "p50": 2018,
+    "p95": 2137.6,
+    "p99": 2155.1,
+    "max": 2156.6
   },
   "e2eMs": {
-    "p50": 2048.4,
-    "p95": 2147.2,
-    "p99": 2158,
-    "max": 2162.5
+    "p50": 2018,
+    "p95": 2137.6,
+    "p99": 2155.2,
+    "max": 2156.6
   },
   "slowAnswers": 320,
   "serverMs": {
-    "p50": 2024.4,
-    "p95": 2038.3,
-    "p99": 2047.8
+    "p50": 2010.3,
+    "p95": 2037.2,
+    "p99": 2046.1
   },
   "polls": 0,
   "duplicatesSent": 0,
-  "drainMs": 37,
+  "drainMs": 36,
   "timeline": [],
   "series": [
     {
@@ -151,5 +152,37 @@
     "missingNotifications": 0,
     "providerRequests": 320,
     "ok": true
-  }
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 14.9,
+      "e2eP95": 2371.4,
+      "longestWaitMs": 2477.7,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 15.8,
+      "e2eP95": 2132.2,
+      "longestWaitMs": 2144.1,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 15.7,
+      "e2eP95": 2137.6,
+      "longestWaitMs": 2156.6,
+      "rejected": 0,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
 }

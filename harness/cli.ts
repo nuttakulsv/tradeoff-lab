@@ -1,14 +1,22 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { parseArgs } from 'node:util';
 import { configureProvider, providerUrl, startInfra, startVariant } from './session.js';
-import { runScenario } from './run.js';
+import { runScenario, save, type Run } from './run.js';
 import { scenarios } from './scenarios.js';
 import { writeReport } from './report.js';
 import { writeStatic } from './stats.js';
-import type { VariantName } from './variants.js';
+import { VARIANTS, type VariantName } from './variants.js';
 
-const VARIANTS: VariantName[] = ['monolith', 'microservices'];
-const [command = 'help', ...args] = process.argv.slice(2);
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    quick: { type: 'boolean', default: false },
+    runs: { type: 'string', default: '1' },
+    net: { type: 'string', default: '0' },
+  },
+});
+const [command = 'help', ...args] = positionals;
 
 function pickVariants(arg?: string): VariantName[] {
   if (!arg || arg === 'all') return VARIANTS;
@@ -61,33 +69,48 @@ async function up(name: VariantName) {
   process.once('SIGTERM', stop);
 }
 
-async function run(variantArg?: string, scenarioArg?: string, quick = false) {
+async function run(variantArg?: string, scenarioArg?: string) {
   const chosen =
     !scenarioArg || scenarioArg === 'all'
       ? scenarios
-      : scenarios.filter((s) => s.name === scenarioArg);
+      : scenarios.filter((s) => scenarioArg.split(',').includes(s.name));
   if (!chosen.length)
     throw new Error(
       `unknown scenario ${scenarioArg}, use: ${scenarios.map((s) => s.name).join(', ')}`,
     );
-  for (const name of pickVariants(variantArg)) {
-    const infra = await startInfra(name === 'microservices');
-    try {
-      for (const scenario of chosen) await runScenario(infra, name, scenario, { quick });
-    } finally {
-      await infra.stop();
+  const [repeats, netMs] = [Number(values.runs), Number(values.net)];
+  const done = new Map<string, Run[]>();
+  // Every variant once, then again: a machine that slows down over time hits all of them.
+  for (let round = 1; round <= repeats; round++) {
+    if (repeats > 1) console.log(`\n=== round ${round} of ${repeats}`);
+    for (const name of pickVariants(variantArg)) {
+      const infra = await startInfra(name === 'microservices');
+      try {
+        for (const scenario of chosen) {
+          const key = `${name}.${scenario.name}`;
+          const result = await runScenario(infra, name, scenario, { quick: values.quick, netMs });
+          done.set(key, [...(done.get(key) ?? []), result]);
+          save(done.get(key)!);
+        }
+      } finally {
+        await infra.stop();
+      }
     }
   }
 }
 
 const help = `usage: npm run lab -- <command>
 
-  contract [monolith|microservices|all]     run the shared contract tests against a variant
-  up <monolith|microservices>               start a variant and keep it running
-  run <variant|all> <scenario|all> [--quick] run load and failure scenarios, write results/
+  contract [variant|all]                    run the shared contract tests against a variant
+  up <variant>                              start a variant and keep it running
+  run <variant|all> <scenario,...|all>      run load and failure scenarios, write results/
+      --runs 3                              repeat and report the median and the range
+      --net 1                               add 1 ms each way between processes
+      --quick                               20% of the duration, for a smoke test
   report                                    rebuild results/summary.md and the charts
   stats                                     count code, files and deployable units
 
+variants: ${VARIANTS.join(', ')}
 scenarios: ${scenarios.map((s) => s.name).join(', ')}`;
 
 ensureBuilt();
@@ -99,7 +122,7 @@ switch (command) {
     await up(pickVariants(args[0])[0]);
     break;
   case 'run':
-    await run(args[0], args[1], args.includes('--quick'));
+    await run(args[0], args[1]);
     break;
   case 'report':
     await writeReport();

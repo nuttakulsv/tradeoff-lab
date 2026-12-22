@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidePayment } from '../src/microservices/payments/policy.js';
+import { decidePayment } from '../src/shared/payment-policy.js';
 
 const unavailable = { ok: false, kind: 'unavailable' } as const;
 
@@ -24,6 +24,12 @@ describe('payment retry policy', () => {
       { retryInMs: 4000 },
       { retryInMs: 4000 },
     ]);
+  });
+
+  it('never gives up while a charge may exist that nobody can see', () => {
+    expect(decidePayment({ ok: false, kind: 'unknown' }, 20, 0, 60_000, 60_000)).toEqual({
+      retryInMs: 4000,
+    });
   });
 
   it('gives up once the retry window has passed', () => {
