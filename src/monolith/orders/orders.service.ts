@@ -106,7 +106,10 @@ export class OrdersService implements OnModuleInit {
       const row = await transition(c, id, ['PENDING'], { status: 'REJECTED', reason });
       if (row) {
         await this.inventory.release(c, id);
-        if (clearDeferred) await this.payments.removeDeferred(c, id);
+        if (clearDeferred) {
+          await this.payments.removeDeferred(c, id);
+          await this.payments.recordFailed(c, id, row.amount!);
+        }
       }
       return row;
     });

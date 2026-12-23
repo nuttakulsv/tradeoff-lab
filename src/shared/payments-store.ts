@@ -7,8 +7,12 @@ export const PAYMENTS_DDL = `
     charge_id text,
     amount integer NOT NULL,
     status text NOT NULL,
-    updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    checked_at timestamptz
   );
+  ALTER TABLE payments.payments ADD COLUMN IF NOT EXISTS checked_at timestamptz;
+  CREATE INDEX IF NOT EXISTS payments_failed_idx ON payments.payments (checked_at NULLS FIRST)
+    WHERE status = 'failed';
 `;
 
 export async function recordPayment(

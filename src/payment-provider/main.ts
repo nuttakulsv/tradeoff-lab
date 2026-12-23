@@ -20,6 +20,8 @@ interface Config {
   down: boolean;
   /** Take the money, then hang up without answering. */
   loseAnswers: boolean;
+  /** Hang up at once, and take the money only this much later. 0 turns it off. */
+  chargeLateMs: number;
 }
 
 const defaults: Config = {
@@ -28,12 +30,14 @@ const defaults: Config = {
   unavailableRate: 0,
   down: false,
   loseAnswers: false,
+  chargeLateMs: 0,
 };
 let config: Config = { ...defaults, ...JSON.parse(process.env.PROVIDER_CONFIG ?? '{}') };
 const charges = new Map<string, Charge>();
 const byId = new Map<string, Charge>();
 const refunds = new Map<string, { id: string; chargeId: string; amount: number }>();
 let requests = 0;
+let resets = 0;
 
 function send(res: ServerResponse, status: number, body?: unknown) {
   res.writeHead(status, { 'content-type': 'application/json' });
@@ -64,6 +68,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     byId.clear();
     refunds.clear();
     requests = 0;
+    resets++;
     config = { ...defaults, ...(await readJson(req)) };
     return send(res, 200, config);
   }
@@ -80,6 +85,12 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
     if (typeof key !== 'string' || !Number.isInteger(body.amount) || body.amount < 0) {
       return send(res, 400, { error: 'idempotency-key header and integer amount are required' });
     }
+    if (config.chargeLateMs && !charges.has(key)) {
+      const before = resets;
+      res.destroy();
+      await sleep(config.chargeLateMs);
+      if (resets !== before) return; // don't leak into the next scenario
+    }
     let charge = charges.get(key);
     if (!charge) {
       charge = {
@@ -92,7 +103,7 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
       charges.set(key, charge);
       byId.set(charge.id, charge);
     }
-    if (config.loseAnswers) return void res.destroy();
+    if (config.loseAnswers || res.destroyed) return void res.destroy();
     return send(res, charge.status === 'captured' ? 201 : 402, charge);
   }
 

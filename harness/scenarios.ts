@@ -17,6 +17,8 @@ export interface Scenario {
   duplicateRequests?: boolean;
   env?: (variant: VariantName) => Record<string, string>;
   timeline?: TimelineStep[];
+  /** Keep the system running this long after the last order is finished, then check. */
+  lingerMs?: number;
 }
 
 const MENU = ['THAI-TEA', 'LATTE', 'CROISSANT'];
@@ -76,6 +78,25 @@ export const scenarios: Scenario[] = [
       { atMs: 5_000, label: 'answers lost', action: 'provider', provider: { loseAnswers: true } },
       { atMs: 15_000, label: 'answers back', action: 'provider', provider: { loseAnswers: false } },
     ],
+  },
+  {
+    name: 'late-charges',
+    title: 'Payment requests get lost from 5 s to 15 s, and take the money 12 s later',
+    concurrency: 16,
+    durationMs: 30_000,
+    provider: NORMAL,
+    // Give up after 3 s, so that orders are rejected before their charge turns up.
+    env: () => ({ PAYMENT_RETRY_WINDOW_MS: '3000', RECONCILE_INTERVAL_MS: '1000' }),
+    timeline: [
+      {
+        atMs: 5_000,
+        label: 'requests delayed',
+        action: 'provider',
+        provider: { chargeLateMs: 12_000 },
+      },
+      { atMs: 15_000, label: 'back to normal', action: 'provider', provider: { chargeLateMs: 0 } },
+    ],
+    lingerMs: 5_000,
   },
   {
     name: 'crash',

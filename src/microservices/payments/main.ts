@@ -6,6 +6,7 @@ import { PAYMENTS_DDL, findPayment, recordPayment } from '../../shared/payments-
 import { consume, enqueue, once, seen, type Envelope, type Outcome } from '../lib/bus.js';
 import { Runtime, runService } from '../lib/runtime.js';
 import { decidePayment } from '../../shared/payment-policy.js';
+import { startReconciling } from '../../shared/reconcile.js';
 
 const RETRY_WINDOW_MS = Number(process.env.PAYMENT_RETRY_WINDOW_MS ?? 60_000);
 
@@ -24,6 +25,7 @@ class PaymentsHandler implements OnApplicationBootstrap {
         event.type === 'payments.requested' ? this.charge(event, msg) : this.refund(event),
     );
     this.runtime.onStop(stop);
+    this.runtime.onStop(startReconciling(this.runtime.db, this.client));
   }
 
   // The provider call happens outside the transaction; the order id is the idempotency key,

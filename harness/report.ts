@@ -334,9 +334,13 @@ export async function writeReport() {
     '',
   );
 
-  const failures = ['slow-payment', 'payment-outage', 'lost-answers', 'crash'].flatMap((name) =>
-    VARIANTS.map((v) => get(v, name)).filter((r): r is Result => !!r),
-  );
+  const failures = [
+    'slow-payment',
+    'payment-outage',
+    'lost-answers',
+    'late-charges',
+    'crash',
+  ].flatMap((name) => VARIANTS.map((v) => get(v, name)).filter((r): r is Result => !!r));
   if (failures.length) {
     md.push('## Failures', '');
     md.push(

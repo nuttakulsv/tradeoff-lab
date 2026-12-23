@@ -30,6 +30,9 @@ Runs per scenario: 3. With more than one run, every row shows the run with the m
 | lost-answers | monolith | 5,966 | 187.6 (178.2–187.6) | 336 | 0 | 54.9 / 458 (74–458.3) / 472.6 | 458 | 455.2 | **broken in 3 of 3 runs**: 336 charged, no order |
 | lost-answers | monolith-deferred | 5,188 | 172.7 (157.1–175.9) | 0 | 0 | 55 / 70.1 (64.3–105) / 116.1 | 69.9 | 61.3 | ok |
 | lost-answers | microservices | 1,861 | 61.8 (59.6–85.2) | 0 | 0 | 126.5 / 289.3 (144.9–300) / 583.2 | 27.4 | 203.6 | ok |
+| late-charges | monolith | 6,136 | 193.7 (192.7–194) | 320 | 0 | 54.2 / 467.2 (460.1–467.2) / 488.4 | 467.1 | 460.8 | **broken in 3 of 3 runs**: 320 charged, no order |
+| late-charges | monolith-deferred | 5,806 | 192.2 (190.4–192.4) | 32 | 0 | 54.1 / 62.8 (61.2–62.8) / 120.7 | 62.8 | 57.4 | ok |
+| late-charges | microservices | 2,693 | 88.3 (87.1–92.1) | 32 | 0 | 108.3 / 175.4 (158.4–175.4) / 4155.1 | 15.4 | 113.4 | ok |
 | crash | monolith | 6,565 | 218.5 (206.5–225.9) | 0 | 1,781 | 55 / 77.8 (61.7–77.8) / 107.7 | 77.7 | 66.5 | ok |
 | crash | monolith-deferred | 6,635 | 220.9 (202.4–234.5) | 0 | 1,776 | 55.4 / 71.5 (61.3–97.5) / 107 | 71.4 | 63.1 | ok |
 | crash | microservices | 2,557 | 84.8 (84.8–116.1) | 0 | 0 | 112.2 / 186.2 (150–197.2) / 495.6 | 19.5 | 133.5 | ok |
@@ -52,6 +55,9 @@ Runs per scenario: 3. With more than one run, every row shows the run with the m
 | lost-answers | monolith | 336 PAYMENT_UNAVAILABLE | 336 (154–336) | 0 (0–8) | 0 | 531.2 (531.2–4,495.1) | n/a |
 | lost-answers | monolith-deferred | 0 | 0 | 0 | 16 | 11,860.5 (11,649.1–11,860.5) | n/a |
 | lost-answers | microservices | 0 | 0 | 0 | 16 | 12,584.8 (12,250.5–12,584.8) | n/a |
+| late-charges | monolith | 320 PAYMENT_UNAVAILABLE | 320 (320–336) | 0 | 0 | 507.6 (507.6–519) | n/a |
+| late-charges | monolith-deferred | 32 PAYMENT_UNAVAILABLE | 0 | 0 | 32 | 4,984.5 (4,984.5–5,107.6) | n/a |
+| late-charges | microservices | 32 PAYMENT_UNAVAILABLE | 0 | 0 | 48 | 4,231.9 (4,173.4–4,231.9) | n/a |
 | crash | monolith | 0 | 0 | 1,781 (1,667–1,781) | 0 | 268.4 (179.6–3,064.6) | 5,717 (5,697–9,277) |
 | crash | monolith-deferred | 0 | 0 | 1,776 (1,680–1,776) | 0 | 210.1 (164.9–359.4) | 5,475 (5,475–6,182) |
 | crash | microservices | 0 | 0 | 0 | 16 | 10,132.9 (5,639.1–10,132.9) | 686 (23–686) |
@@ -81,9 +87,9 @@ A proxy holds every packet between app and database, app and broker, and gateway
 
 | | Monolith | Microservices |
 |---|---:|---:|
-| Lines of TypeScript (own) | 458 | 693 |
+| Lines of TypeScript (own) | 480 | 695 |
 | Extra for deferred payment | 75 | built in |
-| Lines shared by both (contract, SQL) | 403 | 403 |
+| Lines shared by both (contract, SQL) | 452 | 452 |
 | Deployable units | 1 | 5 |
 | Containers in docker-compose | 3 | 8 |
 | App environment variables | 3 | 16 |
