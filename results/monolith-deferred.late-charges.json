@@ -1,0 +1,242 @@
+{
+  "variant": "monolith-deferred",
+  "scenario": "late-charges",
+  "title": "Payment requests get lost from 5 s to 15 s, and take the money 12 s later",
+  "quick": false,
+  "netMs": 0,
+  "machine": {
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGb": 8,
+    "os": "darwin 24.3.0",
+    "node": "v24.22.1"
+  },
+  "ranAt": "2026-12-23T04:43:44.618Z",
+  "concurrency": 16,
+  "durationMs": 30000,
+  "coldStartMs": 518,
+  "memory": {
+    "idleRssMb": 102,
+    "peakRssMb": 208,
+    "brokerRssMb": 0
+  },
+  "requests": 5806,
+  "completed": 5806,
+  "confirmed": 5774,
+  "rejected": 32,
+  "reasons": {
+    "PAYMENT_UNAVAILABLE": 32
+  },
+  "errors": 0,
+  "errorRate": 0,
+  "throughput": 193.2,
+  "confirmedPerSecond": 192.2,
+  "requestMs": {
+    "p50": 54.1,
+    "p95": 62.8,
+    "p99": 120.7,
+    "max": 484
+  },
+  "e2eMs": {
+    "p50": 54.1,
+    "p95": 62.8,
+    "p99": 120.7,
+    "max": 4984.5
+  },
+  "slowAnswers": 32,
+  "serverMs": {
+    "p50": 52.5,
+    "p95": 57.4,
+    "p99": 72.1
+  },
+  "polls": 2601,
+  "duplicatesSent": 0,
+  "drainMs": 29,
+  "timeline": [
+    {
+      "label": "requests delayed",
+      "atMs": 5008
+    },
+    {
+      "label": "back to normal",
+      "atMs": 15004
+    }
+  ],
+  "series": [
+    {
+      "completed": 267,
+      "failed": 0
+    },
+    {
+      "completed": 292,
+      "failed": 0
+    },
+    {
+      "completed": 289,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 294,
+      "failed": 0
+    },
+    {
+      "completed": 2,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 16
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 0
+    },
+    {
+      "completed": 0,
+      "failed": 16
+    },
+    {
+      "completed": 238,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 304,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 290,
+      "failed": 0
+    },
+    {
+      "completed": 302,
+      "failed": 0
+    },
+    {
+      "completed": 289,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 303,
+      "failed": 0
+    },
+    {
+      "completed": 278,
+      "failed": 0
+    },
+    {
+      "completed": 290,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 288,
+      "failed": 0
+    },
+    {
+      "completed": 289,
+      "failed": 0
+    },
+    {
+      "completed": 303,
+      "failed": 0
+    },
+    {
+      "completed": 16,
+      "failed": 0
+    }
+  ],
+  "invariants": {
+    "orders": 5806,
+    "byStatus": {
+      "CONFIRMED": 5774,
+      "REJECTED": 32
+    },
+    "byReason": {
+      "PAYMENT_UNAVAILABLE": 32
+    },
+    "stuck": 0,
+    "duplicateOrders": 0,
+    "stockLeaked": 0,
+    "stockOversold": 0,
+    "chargedWithoutOrder": 0,
+    "confirmedWithoutCharge": 0,
+    "missingNotifications": 0,
+    "providerRequests": 6299,
+    "ok": true
+  },
+  "runs": [
+    {
+      "confirmedPerSecond": 192.2,
+      "e2eP95": 62.8,
+      "longestWaitMs": 4984.5,
+      "rejected": 32,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 192.4,
+      "e2eP95": 61.7,
+      "longestWaitMs": 5050.6,
+      "rejected": 32,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    },
+    {
+      "confirmedPerSecond": 190.4,
+      "e2eP95": 61.2,
+      "longestWaitMs": 5107.6,
+      "rejected": 32,
+      "errors": 0,
+      "recoveryMs": null,
+      "chargedWithoutOrder": 0,
+      "consistent": true
+    }
+  ]
+}

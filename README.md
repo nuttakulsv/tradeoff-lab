@@ -81,20 +81,21 @@ A small shop: place an order (reserve stock, charge a payment provider, confirm)
 ## Method
 
 - A closed-loop load generator ([harness/load.ts](harness/load.ts)): each virtual customer places an order, polls every 50 ms until it is CONFIRMED or REJECTED, then places the next one. "Time to a final answer" is what the customer waits. For orders answered with 202 this includes polling, so the [full results](results/summary.md) also show server-side time without it.
-- After every scenario, [harness/check.ts](harness/check.ts) reads the databases and the payment provider's ledger and counts stuck orders, duplicate orders, leaked or oversold stock, money taken without an order, orders confirmed without money, and missing notifications. The plain monolith fails this check in the lost-answers scenario. Every other run in this README came back clean.
+- After every scenario, [harness/check.ts](harness/check.ts) reads the databases and the payment provider's ledger and counts stuck orders, duplicate orders, leaked or oversold stock, money taken without an order, orders confirmed without money, and missing notifications. The plain monolith fails this check in the lost-answers and late-charges scenarios. Every other run in this README came back clean.
 - The fake payment provider answers in 50 ms by default and can be made slow, failing or down at runtime.
 - Each scenario starts from empty databases and a fresh broker. Runs are repeated in rounds across all variants, so a machine that gets slower affects all of them.
 - `--net 1` puts a TCP proxy that holds every packet for 1 ms between app and database, app and broker, and gateway and service ([details](docs/decisions/0006-repeats-and-latency.md)).
 
-| Scenario                | What happens                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------- |
-| baseline-c1 / c16 / c64 | Happy path with 1, 16 and 64 customers for 20 s                                                         |
-| hot-item                | 32 customers race for 100 mooncake boxes                                                                |
-| slow-payment            | The provider takes 2 s per charge                                                                       |
-| payment-outage          | The provider is down from 5 s to 15 s                                                                   |
-| lost-answers            | From 5 s to 15 s the provider takes the money, then hangs up without answering                          |
-| crash                   | `kill -9` on the inventory code at 8 s, restart at 13 s. In the monolith that is the whole process      |
-| duplicates              | Every HTTP request sent twice at once; in the microservices variant every event is also published twice |
+| Scenario                | What happens                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| baseline-c1 / c16 / c64 | Happy path with 1, 16 and 64 customers for 20 s                                                          |
+| hot-item                | 32 customers race for 100 mooncake boxes                                                                 |
+| slow-payment            | The provider takes 2 s per charge                                                                        |
+| payment-outage          | The provider is down from 5 s to 15 s                                                                    |
+| lost-answers            | From 5 s to 15 s the provider takes the money, then hangs up without answering                           |
+| late-charges            | From 5 s to 15 s the provider hangs up at once and takes the money 12 s later. Retries give up after 3 s |
+| crash                   | `kill -9` on the inventory code at 8 s, restart at 13 s. In the monolith that is the whole process       |
+| duplicates              | Every HTTP request sent twice at once; in the microservices variant every event is also published twice  |
 
 ## Results
 
@@ -127,6 +128,8 @@ With the payment provider down, the plain monolith did what you would expect fro
 
 The lost-answers scenario looks the same to the monolith, and that is the problem. It gave the same 336 rejections, but this time the provider had taken the money. Trying again with the same idempotency key is what makes the other two variants safe: the provider returns the first charge instead of making a second one. A synchronous API that has to say yes or no right away has no correct answer here. It needs a third one, "we don't know yet".
 
+Late-charges is the case that retrying alone cannot fix. The two retrying variants ask the provider before they reject an order, but the request can still be on its way, and then the money is taken after the "no". Both rejected 32 orders in every run. A job looks up the payments that were given up on and refunds the ones that turned out to be charged ([decision 7](docs/decisions/0007-reconciliation.md)), so nobody was left without their money. With the job turned off, in a single run, all 32 were charged for nothing. The plain monolith has no such job and left 320 to 336 customers in that state per run.
+
 ![kill -9 on the inventory code](docs/charts/crash.svg)
 
 Killing either monolith takes everything down: about 1,700 requests failed while it was gone. Orders caught in the middle of a payment were finished by the recovery job 5 to 9 s after the restart. Killing only the inventory service failed no requests at all, but confirmations stopped for everyone, because every order needs stock. 16 customers waited up to 10.1 s. JetStream's `ack_wait` causes the delay after the restart: messages the dead process had taken are handed out again only after 10 s (the NATS default is 30 s). How long that takes depends on when the kill lands, and the longest wait ranged from 5.6 to 10.1 s over three runs.
@@ -135,8 +138,8 @@ Killing either monolith takes everything down: about 1,700 requests failed while
 
 |                                               | Monolith | Microservices |
 | --------------------------------------------- | -------: | ------------: |
-| Own TypeScript (non-blank, non-comment lines) |      458 |           693 |
-| Shared by both                                |      403 |           403 |
+| Own TypeScript (non-blank, non-comment lines) |      480 |           695 |
+| Shared by both                                |      452 |           452 |
 | Deployable units                              |        1 |             5 |
 | Containers in docker-compose                  |        3 |             8 |
 | App environment variables                     |        3 |            16 |
@@ -144,7 +147,7 @@ Killing either monolith takes everything down: about 1,700 requests failed while
 | Cold start of all processes                   |   514 ms |        907 ms |
 | Add a discount code: files / lines changed    |   3 / 51 |        4 / 69 |
 
-Deferred payment is 75 of the monolith's lines. The discount code change ([exercises/discount-code](exercises/discount-code)) stayed inside one context in both code bases, so the gap is small. CI applies both patches and runs the contract tests on them, so they keep working. A change that crosses contexts is the next exercise to add.
+Deferred payment adds 75 lines to the monolith's 480. The refund job for late charges is in the shared code. The discount code change ([exercises/discount-code](exercises/discount-code)) stayed inside one context in both code bases, so the gap is small. CI applies both patches and runs the contract tests on them, so they keep working. A change that crosses contexts is the next exercise to add.
 
 Rough monthly cloud cost for a small production setup with redundancy, using [DigitalOcean list prices](https://www.digitalocean.com/pricing/droplets) (checked 3 October 2026) at 1 USD = 33.5 THB (market rate on 2 October 2026):
 
@@ -177,12 +180,12 @@ What the numbers support: start with the modular monolith, keep the module bound
 - Three runs per scenario show how much a number moves. They are too few for a confidence interval.
 - The load orders only a few products, so stock rows are busier than in a shop with a large catalogue.
 - The monolith runs as one Node process. Running several replicas behind a load balancer would raise its throughput; the same is true for each microservice.
-- Asking the provider before giving up narrows the gap but does not close it: a charge request that arrives after the provider said "no such charge" can still take the money. No scenario covers this. A real system also needs regular reconciliation with the provider's records.
+- Late charges are refunded only if they turn up within 24 hours, and only for payments the system has a record of. A real shop should also compare its books with the provider's report.
 - The outbox relay polls every 10 ms. LISTEN/NOTIFY would cut latency per hop.
 - The variants share code, which makes the change exercise kinder to microservices than a polyrepo setup would be.
 - The cost table is an estimate, as described above.
 
-Decisions behind the lab are in [docs/decisions](docs/decisions). An article in Thai explains the lost-answers result: [No answer does not mean no charge](docs/articles/no-answer-is-not-no-charge.th.md).
+Decisions behind the lab are in [docs/decisions](docs/decisions). Two articles in Thai go deeper: [No answer does not mean no charge](docs/articles/no-answer-is-not-no-charge.th.md) and [One millisecond took nine tenths of the throughput](docs/articles/one-millisecond.th.md).
 
 ## Contributing
 

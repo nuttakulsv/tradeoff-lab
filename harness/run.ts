@@ -78,6 +78,7 @@ export async function runScenario(
   });
   await Promise.all(timeline);
   const drainMs = await settle(infra.pg, running.spec);
+  await sleep(scenario.lingerMs ?? 0);
   clearInterval(sampler);
   const invariants = await checkInvariants(infra.pg, running.spec);
   // Time the server spent on each order, from insert to final status, without client polling.

@@ -1,8 +1,15 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+  type OnModuleInit,
+} from '@nestjs/common';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { requireEnv, type Pool, type Queryable } from '../../shared/db.js';
 import { PaymentClient, type ChargeResult } from '../../shared/payment-client.js';
 import { PAYMENTS_DDL, findPayment, recordPayment } from '../../shared/payments-store.js';
+import { startReconciling } from '../../shared/reconcile.js';
 import { DB } from '../database.js';
 
 const DEFERRED_DDL = `
@@ -19,16 +26,27 @@ const DEFERRED_DDL = `
 const ATTEMPTS = Number(process.env.PAYMENT_ATTEMPTS ?? 3);
 
 @Injectable()
-export class PaymentsService implements OnModuleInit {
+export class PaymentsService
+  implements OnModuleInit, OnApplicationBootstrap, OnApplicationShutdown
+{
   /** PAYMENT_MODE=deferred: keep an order whose payment got no answer, and charge it later. */
   readonly canDefer = process.env.PAYMENT_MODE === 'deferred';
   private readonly client = new PaymentClient(requireEnv('PAYMENT_URL'));
+  private stopReconciling?: () => void;
 
   constructor(@Inject(DB) private readonly db: Pool) {}
 
   async onModuleInit() {
     await this.db.query(PAYMENTS_DDL);
     if (this.canDefer) await this.db.query(DEFERRED_DDL);
+  }
+
+  onApplicationBootstrap() {
+    if (this.canDefer) this.stopReconciling = startReconciling(this.db, this.client);
+  }
+
+  onApplicationShutdown() {
+    this.stopReconciling?.();
   }
 
   /** The customer is waiting on this call, so retries are short: a few hundred ms in total. */
@@ -65,6 +83,11 @@ export class PaymentsService implements OnModuleInit {
 
   record(tx: Queryable, orderId: string, amount: number, chargeId: string) {
     return recordPayment(tx, orderId, amount, 'captured', chargeId);
+  }
+
+  /** Remember that we gave up, so that a charge that arrives later is refunded. */
+  recordFailed(tx: Queryable, orderId: string, amount: number) {
+    return recordPayment(tx, orderId, amount, 'failed');
   }
 
   async refund(orderId: string): Promise<boolean> {

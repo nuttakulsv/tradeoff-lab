@@ -49,7 +49,9 @@ describe('deferred payments', () => {
       pool.query
         .mockResolvedValueOnce({ rows: [deferred] })
         .mockResolvedValueOnce({ rows: [{ status: 'PENDING' }] });
-      client.query.mockResolvedValueOnce({}).mockResolvedValueOnce({ rows: [{ status }] });
+      client.query
+        .mockResolvedValueOnce({})
+        .mockResolvedValueOnce({ rows: [{ status, amount: 8500 }] });
       vi.spyOn(payments, 'chargeOnce').mockResolvedValue(result);
 
       await new DeferredPaymentsService(db, orders, payments).run();
@@ -64,7 +66,13 @@ describe('deferred payments', () => {
         null,
         null,
       ]);
-      expect(calls.slice(-2)).toEqual([[deleteDeferred, ['o']], ['COMMIT']]);
+      expect(calls).toContainEqual([deleteDeferred, ['o']]);
+      expect(calls.at(-1)).toEqual(['COMMIT']);
+      // Giving up is remembered, so that a charge that arrives later can be refunded.
+      const failed = calls.filter(([, params]) => params?.[3] === 'failed');
+      expect(failed.map(([, params]) => params)).toEqual(
+        status === 'REJECTED' ? [['o', null, 8500, 'failed']] : [],
+      );
       expect(pool.query).not.toHaveBeenCalledWith(deleteDeferred, ['o']);
     },
   );
