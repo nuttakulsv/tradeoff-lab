@@ -1,26 +1,26 @@
 // What do database sessions wait for when a network sits between the app and PostgreSQL?
 // npx tsx harness/lock-waits.ts   (about a minute)
 import { runLoad } from './load.js';
-import { randomItems } from './scenarios.js';
 import { configureProvider, startInfra, startVariant } from './session.js';
 
 const infra = await startInfra(false);
-let next = 0;
-const ownRow = () => [{ sku: `P${next++ % 2000}`, qty: 1 }];
 
 try {
   for (const net of [0, 1]) {
-    for (const [name, items] of [
-      ['shared stock rows', randomItems],
-      ['a stock row per order', ownRow],
+    for (const [name, shared] of [
+      ['shared stock rows', true],
+      ['a stock row per order', false],
     ] as const) {
       await configureProvider({ latencyMs: 50 }, true);
       const variant = await startVariant(infra, 'monolith', {}, net);
+      // 64 customers waiting at least 50 ms per charge can start fewer than 10,000 orders in 7 s.
+      const firstSku = 10_000;
       await infra.pg.query(
         'monolith',
         `INSERT INTO inventory.products
          SELECT (jsonb_populate_record(p, jsonb_build_object('sku', 'P' || g))).*
-         FROM inventory.products p, generate_series(0, 1999) g WHERE p.sku = 'LATTE'`,
+         FROM inventory.products p, generate_series($1::int, $1 + 9999) g WHERE p.sku = 'LATTE'`,
+        [firstSku],
       );
       let lockWaits = 0;
       let samples = 0;
@@ -35,11 +35,14 @@ try {
             samples++;
           });
       }, 100);
+      let next = 0;
       const load = await runLoad({
         baseUrl: variant.spec.baseUrl,
         concurrency: 64,
         durationMs: 7000,
-        items,
+        items: () => [
+          { sku: `P${firstSku + (shared ? Math.floor(Math.random() * 3) : next++)}`, qty: 1 },
+        ],
       });
       clearInterval(timer);
       const confirmed = load.samples.filter((s) => s.final === 'CONFIRMED').length;

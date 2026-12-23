@@ -4,12 +4,13 @@ info:
   version: 0.1.0
   description: |
     The public API every variant implements. The contract tests in contract/ check it from the
-    outside. The variants are allowed to differ in one place: the monolith finishes an order
-    before it answers (201, final status), the event-driven variant accepts it and answers 202
-    with status PENDING. Clients poll GET /orders/{id} until the status is final.
+    outside. The monolith finishes an order before it answers (201, final status). The deferred
+    monolith also answers 201 when it finishes inline and answers 202 PENDING when payment is
+    deferred. Microservices answer 202 PENDING for new orders. Poll GET /orders/{id} whenever the
+    order is PENDING, until it is CONFIRMED or REJECTED.
 servers:
   - url: http://localhost:4000
-    description: Modular monolith
+    description: Modular monolith (synchronous or deferred payment)
   - url: http://localhost:4100
     description: Microservices (gateway)
 paths:
@@ -40,12 +41,14 @@ paths:
             schema: { $ref: '#/components/schemas/PlaceOrder' }
       responses:
         '201':
-          description: Monolith. The order is already CONFIRMED or REJECTED.
+          description: Monolith or deferred monolith when the order is already CONFIRMED or REJECTED.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }
         '202':
-          description: Microservices. The order is PENDING; poll it.
+          description: >
+            Microservices or the monolith when payment is deferred. The order is PENDING.
+            Poll GET /orders/{id} until it is CONFIRMED or REJECTED.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Order' }

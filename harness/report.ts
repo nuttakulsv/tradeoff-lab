@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { perRun, type Result } from './run.js';
 import { scenarios } from './scenarios.js';
 import { staticStats } from './stats.js';
@@ -281,9 +282,13 @@ export async function writeReport() {
   const stats = existsSync('docker-compose.yml') ? staticStats() : undefined;
   const md: string[] = [];
   const m = all[0].machine;
+  const sameMachine = all.every((r) => isDeepStrictEqual(r.machine, m));
   md.push('# Results', '');
   md.push(
-    `Machine: ${m.cpu}, ${m.cores} cores, ${m.memoryGb} GB RAM, ${m.os}, Node ${m.node}. Everything (PostgreSQL, NATS, the fake payment provider, the load generator) ran on this one machine.`,
+    sameMachine
+      ? `Machine: ${m.cpu}, ${m.cores} cores, ${m.memoryGb} GB RAM, ${m.os}, Node ${m.node}.`
+      : 'Machine configurations vary across runs.',
+    'Each run used one machine for PostgreSQL, NATS, the fake payment provider, and the load generator.',
     '',
   );
   const repeats = [...new Set(all.map((r) => r.runs.length))].sort();
@@ -359,21 +364,38 @@ export async function writeReport() {
       'A proxy holds every packet between app and database, app and broker, and gateway and service. The delay is each way, so a round trip costs at least twice that.',
       '',
     );
-    md.push(
-      '| Scenario | Variant | Delay | Confirmed/s, no delay | Confirmed/s, with delay | Answer p95, no delay (ms) | Answer p95, with delay (ms) |',
-    );
-    md.push('|---|---|---:|---:|---:|---:|---:|');
+    const rows: string[] = [];
+    const skipped: string[] = [];
     for (const r of net) {
       const base = get(r.variant, r.scenario);
-      const was = (key: 'confirmedPerSecond' | 'e2eP95') => (base ? spread(base, key) : 'n/a');
-      md.push(
-        `| ${r.scenario} | ${r.variant} | ${r.netMs} ms | ${was('confirmedPerSecond')} | ${spread(r, 'confirmedPerSecond')} | ${was('e2eP95')} | ${spread(r, 'e2eP95')} |`,
+      if (
+        !base ||
+        !isDeepStrictEqual(base.machine, r.machine) ||
+        base.concurrency !== r.concurrency ||
+        base.durationMs !== r.durationMs ||
+        base.quick !== r.quick
+      ) {
+        const reason = base
+          ? 'Machine or load settings differ from the baseline.'
+          : 'No baseline run.';
+        skipped.push(`- Skipped ${r.scenario} / ${r.variant} (${r.netMs} ms). ${reason}`);
+        continue;
+      }
+      rows.push(
+        `| ${r.scenario} | ${r.variant} | ${r.netMs} ms | ${spread(base, 'confirmedPerSecond')} | ${spread(r, 'confirmedPerSecond')} | ${spread(base, 'e2eP95')} | ${spread(r, 'e2eP95')} |`,
       );
     }
-    md.push('');
+    if (rows.length)
+      md.push(
+        '| Scenario | Variant | Delay | Confirmed/s, no delay | Confirmed/s, with delay | Answer p95, no delay (ms) | Answer p95, with delay (ms) |',
+        '|---|---|---:|---:|---:|---:|---:|',
+        ...rows,
+        '',
+      );
+    if (skipped.length) md.push(...skipped, '');
   }
 
-  md.push('## Running cost on this machine', '');
+  md.push(sameMachine ? '## Running cost on this machine' : '## Running cost', '');
   md.push('| Variant | Cold start (ms) | App memory idle / peak (MB) | Broker memory (MB) |');
   md.push('|---|---:|---|---:|');
   for (const v of VARIANTS) {

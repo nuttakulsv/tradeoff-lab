@@ -79,6 +79,8 @@ async function run(variantArg?: string, scenarioArg?: string) {
       `unknown scenario ${scenarioArg}, use: ${scenarios.map((s) => s.name).join(', ')}`,
     );
   const [repeats, netMs] = [Number(values.runs), Number(values.net)];
+  if (!Number.isSafeInteger(repeats) || repeats < 1)
+    throw new Error('--runs must be a positive safe integer');
   const done = new Map<string, Run[]>();
   // Every variant once, then again: a machine that slows down over time hits all of them.
   for (let round = 1; round <= repeats; round++) {

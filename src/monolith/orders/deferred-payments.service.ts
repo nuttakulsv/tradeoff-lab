@@ -6,6 +6,7 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import type { Pool } from '../../shared/db.js';
+import { findOrder } from '../../shared/orders-store.js';
 import { decidePayment } from '../../shared/payment-policy.js';
 import { DB } from '../database.js';
 import { PaymentsService } from '../payments/payments.service.js';
@@ -54,7 +55,7 @@ export class DeferredPaymentsService implements OnApplicationBootstrap, OnApplic
         `SELECT order_id, amount, attempts, deferred_at FROM payments.deferred
          WHERE next_attempt_at <= clock_timestamp() ORDER BY next_attempt_at LIMIT 50`,
       );
-      await Promise.all(rows.map((row) => this.retry(row)));
+      await Promise.all(rows.map((row) => this.retry(row).catch((err) => this.logger.error(err))));
     } catch (err) {
       this.logger.error(err);
     } finally {
@@ -63,6 +64,11 @@ export class DeferredPaymentsService implements OnApplicationBootstrap, OnApplic
   }
 
   private async retry({ order_id: id, amount, attempts, deferred_at }: Deferred) {
+    const order = await findOrder(this.db, id);
+    if (order?.status !== 'PENDING') {
+      await this.payments.removeDeferred(this.db, id);
+      return;
+    }
     const now = Date.now(); // read once, so giving up always goes through chargeOrFind
     const since = deferred_at.getTime();
     const result = await this.payments.chargeOnce(id, amount, now - since >= WINDOW_MS);
@@ -76,9 +82,7 @@ export class DeferredPaymentsService implements OnApplicationBootstrap, OnApplic
       return;
     }
     if (decision.emit === 'payments.succeeded')
-      await this.orders.confirm(id, amount, decision.chargeId);
-    else await this.orders.reject(id, decision.reason);
-    // Last, so a crash before this line only means one more harmless retry.
-    await this.db.query('DELETE FROM payments.deferred WHERE order_id = $1', [id]);
+      await this.orders.confirm(id, amount, decision.chargeId, true);
+    else await this.orders.reject(id, decision.reason, true);
   }
 }

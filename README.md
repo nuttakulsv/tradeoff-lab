@@ -115,7 +115,7 @@ All variants sold exactly 100 mooncake boxes in the hot-item race, and none char
 
 The microservices have more hops, but the monolith lost more throughput. Going from 16 to 64 customers no longer helped it at all, which points at a queue.
 
-The queue is the stock row. The transaction locks it, then makes more round trips to the database before it commits, and everyone who wants the same product waits. The load uses only a few products. [harness/lock-waits.ts](harness/lock-waits.ts) tests this: with 1 ms each way and 64 customers, the monolith did about 90 orders/s with 15 of its 20 database connections waiting for a lock. When every order got a stock row of its own, it did 410 to 440 orders/s and nobody waited for a lock.
+The queue is the stock row. The transaction locks it, then makes more round trips to the database before it commits, and everyone who wants the same product waits. The load uses only a few products. [harness/lock-waits.ts](harness/lock-waits.ts) tests this: one item per order, 1 ms each way and 64 customers. With three products to choose from, the monolith did about 215 orders/s and on average 10 of its 20 database connections were waiting for a lock. When every order got a stock row of its own, it did about 415 orders/s and nobody waited. Without the delay both did about 1,100. The orders in the table above have one to three items, so they hold more locks and do worse.
 
 So measure with a realistic distance to the database before you trust a local benchmark, and keep the lock on a popular row to as few round trips as possible.
 

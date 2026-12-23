@@ -55,6 +55,10 @@ export class PaymentsService implements OnModuleInit {
     );
   }
 
+  async removeDeferred(db: Queryable, orderId: string) {
+    await db.query('DELETE FROM payments.deferred WHERE order_id = $1', [orderId]);
+  }
+
   findCharge(orderId: string) {
     return this.client.findCharge(orderId);
   }
