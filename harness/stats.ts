@@ -61,10 +61,11 @@ export function staticStats() {
       .reduce((n, block) => n + (block.match(/^      [A-Z_]+: /gm)?.length ?? 0), 0);
 
   const shared = sum(ts('src/shared'));
-  const monolith = sum(ts('src/monolith'));
+  const deferred = sum(['src/monolith/orders/deferred-payments.service.ts']);
+  const monolith = sum(ts('src/monolith')) - deferred;
   const microservices = sum(ts('src/microservices'));
   return {
-    loc: { shared, monolith, microservices },
+    loc: { shared, monolith, deferred, microservices },
     deployableUnits: { monolith: 1, microservices: 5 },
     composeServices: {
       monolith: servicesIn('monolith'),

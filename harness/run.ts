@@ -20,14 +20,16 @@ export async function runScenario(
   infra: Infra,
   variant: VariantName,
   scenario: Scenario,
-  { quick = false } = {},
+  { quick = false, netMs = 0 } = {},
 ) {
   const scale = quick ? 0.2 : 1;
   const durationMs = scenario.durationMs * scale;
-  console.log(`\n▸ ${variant} / ${scenario.name}: ${scenario.title} (${durationMs / 1000}s)`);
+  console.log(
+    `\n▸ ${variant} / ${scenario.name}: ${scenario.title} (${durationMs / 1000}s${netMs ? `, ${netMs} ms per hop` : ''})`,
+  );
 
   await configureProvider(scenario.provider, true);
-  const running = await startVariant(infra, variant, scenario.env?.(variant) ?? {});
+  const running = await startVariant(infra, variant, scenario.env?.(variant) ?? {}, netMs);
   await sleep(1000);
   const idleRssMb = running.appRssMb();
   let peakRssMb = idleRssMb;
@@ -114,6 +116,7 @@ export async function runScenario(
     scenario: scenario.name,
     title: scenario.title,
     quick,
+    netMs,
     machine: machine(),
     ranAt: new Date().toISOString(),
     concurrency: scenario.concurrency,
@@ -156,8 +159,6 @@ export async function runScenario(
     invariants,
   };
 
-  mkdirSync('results', { recursive: true });
-  writeFileSync(`results/${variant}.${scenario.name}.json`, JSON.stringify(result, null, 2) + '\n');
   console.log(
     `  ${result.completed} orders, ${result.throughput}/s, e2e p95 ${result.e2eMs.p95} ms, errors ${result.errors}, ` +
       `invariants ${invariants.ok ? 'ok' : 'BROKEN ' + JSON.stringify(invariants)}`,
@@ -165,4 +166,30 @@ export async function runScenario(
   return result;
 }
 
-export type Result = Awaited<ReturnType<typeof runScenario>>;
+export type Run = Awaited<ReturnType<typeof runScenario>>;
+
+export const perRun = (r: Run) => ({
+  confirmedPerSecond: r.confirmedPerSecond,
+  e2eP95: r.e2eMs.p95,
+  longestWaitMs: r.e2eMs.max,
+  rejected: r.rejected,
+  errors: r.errors,
+  recoveryMs: r.outage?.recoveryMs ?? null,
+  chargedWithoutOrder: r.invariants.chargedWithoutOrder,
+  consistent: r.invariants.ok,
+});
+
+/** The run with the median throughput in full, plus the headline numbers of every run. */
+export function combine(runs: Run[]) {
+  const sorted = [...runs].sort((a, b) => a.confirmedPerSecond - b.confirmedPerSecond);
+  return { ...sorted[Math.floor((sorted.length - 1) / 2)], runs: runs.map(perRun) };
+}
+
+export type Result = ReturnType<typeof combine>;
+
+export function save(runs: Run[]) {
+  const { variant, scenario, netMs } = runs[0];
+  mkdirSync('results', { recursive: true });
+  const file = `results/${variant}.${scenario}${netMs ? `.net${netMs}` : ''}.json`;
+  writeFileSync(file, JSON.stringify(combine(runs), null, 2) + '\n');
+}

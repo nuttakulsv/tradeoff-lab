@@ -7,7 +7,7 @@ Issues and pull requests are welcome, in English or Thai.
 ```bash
 npm install
 npm test                     # unit tests, start a throwaway PostgreSQL
-npm run lab -- contract all  # contract tests against both variants
+npm run lab -- contract all  # contract tests against every variant
 ```
 
 Node 22.12 or newer. No Docker needed; the first run downloads `nats-server` into `.lab/bin`.

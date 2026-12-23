@@ -13,6 +13,9 @@ export const PG_PORT = 54329;
 export const NATS_PORT = 14222;
 export const NATS_MONITOR_PORT = 18222;
 export const PROVIDER_PORT = 4010;
+/** The latency proxy listens on the real port plus this. */
+export const PROXY_OFFSET = 10_000;
+export const PROXY_HEALTH_PORT = 18_000;
 
 export interface Postgres {
   url(database: string): string;

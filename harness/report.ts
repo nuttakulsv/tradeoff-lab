@@ -1,7 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import type { Result } from './run.js';
+import { isDeepStrictEqual } from 'node:util';
+import { perRun, type Result } from './run.js';
 import { scenarios } from './scenarios.js';
 import { staticStats } from './stats.js';
+import { VARIANTS } from './variants.js';
 
 const C = {
   surface: '#fcfcfb',
@@ -12,11 +14,15 @@ const C = {
   axis: '#c3c2b7',
   band: '#f1f0ec',
   monolith: '#2a78d6',
+  'monolith-deferred': '#1b9e77',
   microservices: '#eb6834',
 };
 const FONT = `font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"`;
-const VARIANTS = ['monolith', 'microservices'] as const;
-const LABEL = { monolith: 'Modular monolith', microservices: 'Microservices + events' };
+const LABEL = {
+  monolith: 'Modular monolith',
+  'monolith-deferred': 'Monolith + deferred payment',
+  microservices: 'Microservices + events',
+};
 
 function load(): Result[] {
   return readdirSync('results')
@@ -40,7 +46,7 @@ function niceMax(v: number) {
 
 function legend(x: number, y: number) {
   return VARIANTS.map((v, i) => {
-    const lx = x + i * 190;
+    const lx = x + i * 210;
     return `<rect x="${lx}" y="${y - 9}" width="10" height="10" rx="2" fill="${C[v]}"/>${text(lx + 16, y, LABEL[v], `fill="${C.ink}"`)}`;
   }).join('');
 }
@@ -84,13 +90,13 @@ function columns(
     );
   }
   const slot = (w - 40) / groups.length;
-  const bar = Math.min(24, slot / 3);
+  const bar = Math.min(26, slot / (VARIANTS.length + 0.6));
   groups.forEach((g, gi) => {
     const cx = x0 + 40 + slot * gi + slot / 2;
     VARIANTS.forEach((v, vi) => {
       const value = values[v][gi];
       const bh = Math.max(1, (value / max) * h);
-      const bx = cx - bar - 1 + vi * (bar + 2);
+      const bx = cx + (vi - VARIANTS.length / 2) * (bar + 2) + 1;
       const by = y0 + h - bh;
       const r = Math.min(4, bh);
       out.push(
@@ -120,7 +126,7 @@ function lines(
   const H = 360;
   const x0 = 64;
   const y0 = 110;
-  const w = W - x0 - 150;
+  const w = W - x0 - 30;
   const h = H - y0 - 50;
   // The last bucket is a partial second, so it is left out.
   const series = VARIANTS.map((v) => results[v]?.series.slice(0, -1).map((s) => s.completed) ?? []);
@@ -170,10 +176,6 @@ function lines(
     out.push(
       `<path d="${d}" fill="none" stroke="${C[v]}" stroke-width="2" stroke-linejoin="round"/>`,
     );
-    const last = s.length - 1;
-    out.push(
-      text(px(last + 0.5) + 8, py(s[last]) + 4 + (vi ? 8 : -8), LABEL[v], `fill="${C.ink}"`),
-    );
   });
   return frame(W, H, title, subtitle, out.join('\n'));
 }
@@ -181,11 +183,26 @@ function lines(
 const fmt = (n: number | null | undefined, unit = '') =>
   n === null || n === undefined ? 'n/a' : `${n.toLocaleString('en-US')}${unit}`;
 
+/** The run with the median throughput, and the lowest and highest run when they differ. */
+function spread(r: Result, key: Exclude<keyof Result['runs'][number], 'consistent'>) {
+  const show = (n: number) => (n === Infinity ? 'n/a' : fmt(n));
+  const values = r.runs.map((run) => run[key] ?? Infinity);
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const shown = perRun(r)[key] ?? Infinity;
+  return low === high ? show(shown) : `${show(shown)} (${show(low)}–${show(high)})`;
+}
+
+function consistency(r: Result, broken: string[]) {
+  const ok = r.runs.filter((run) => run.consistent).length;
+  if (ok === r.runs.length) return 'ok';
+  return `**broken in ${r.runs.length - ok} of ${r.runs.length} runs**: ${broken.join(', ') || 'see json'}`;
+}
+
 export async function writeReport() {
   const all = load();
   if (!all.length) throw new Error('no results yet, run `npm run lab -- run all all` first');
   const get = (variant: string, scenario: string) =>
-    all.find((r) => r.variant === variant && r.scenario === scenario);
+    all.find((r) => r.variant === variant && r.scenario === scenario && !r.netMs);
   mkdirSync('docs/charts', { recursive: true });
 
   const levels = [1, 16, 64].filter((c) => VARIANTS.every((v) => get(v, `baseline-c${c}`)));
@@ -222,7 +239,7 @@ export async function writeReport() {
       frame(
         780,
         380,
-        'Happy path: same orders, two architectures',
+        'Happy path: same orders, three architectures',
         `${m.cpu}, ${m.cores} cores, ${m.memoryGb} GB, Node ${m.node}. Payment provider answers in 50 ms.`,
         body,
       ),
@@ -230,7 +247,7 @@ export async function writeReport() {
   }
 
   const crash = Object.fromEntries(VARIANTS.map((v) => [v, get(v, 'crash')]));
-  if (crash.monolith && crash.microservices) {
+  if (VARIANTS.every((v) => crash[v])) {
     const t = (label: string) =>
       (crash.monolith!.timeline.find((e) => e.label === label)?.atMs ?? 0) / 1000;
     writeFileSync(
@@ -238,7 +255,7 @@ export async function writeReport() {
       lines(
         crash,
         'kill -9 on the inventory code, 16 customers',
-        'Monolith: the whole process dies. Microservices: only the inventory service dies.',
+        'Both monoliths: the whole process dies. Microservices: only the inventory service dies.',
         [
           { at: t('kill'), label: 'kill -9' },
           { at: t('restart'), label: 'restart' },
@@ -248,7 +265,7 @@ export async function writeReport() {
   }
 
   const outage = Object.fromEntries(VARIANTS.map((v) => [v, get(v, 'payment-outage')]));
-  if (outage.monolith && outage.microservices) {
+  if (VARIANTS.every((v) => outage[v])) {
     const t = (label: string) =>
       (outage.monolith!.timeline.find((e) => e.label === label)?.atMs ?? 0) / 1000;
     writeFileSync(
@@ -256,7 +273,7 @@ export async function writeReport() {
       lines(
         outage,
         'Payment provider down for 10 seconds, 16 customers',
-        'Monolith rejects while it is down. Microservices keep orders pending and retry.',
+        'The plain monolith rejects orders. The other two keep them pending and retry.',
         [{ at: t('provider down'), to: t('provider back'), label: 'provider down' }],
       ),
     );
@@ -265,9 +282,18 @@ export async function writeReport() {
   const stats = existsSync('docker-compose.yml') ? staticStats() : undefined;
   const md: string[] = [];
   const m = all[0].machine;
+  const sameMachine = all.every((r) => isDeepStrictEqual(r.machine, m));
   md.push('# Results', '');
   md.push(
-    `Machine: ${m.cpu}, ${m.cores} cores, ${m.memoryGb} GB RAM, ${m.os}, Node ${m.node}. Everything (PostgreSQL, NATS, the fake payment provider, the load generator) ran on this one machine.`,
+    sameMachine
+      ? `Machine: ${m.cpu}, ${m.cores} cores, ${m.memoryGb} GB RAM, ${m.os}, Node ${m.node}.`
+      : 'Machine configurations vary across runs.',
+    'Each run used one machine for PostgreSQL, NATS, the fake payment provider, and the load generator.',
+    '',
+  );
+  const repeats = [...new Set(all.map((r) => r.runs.length))].sort();
+  md.push(
+    `Runs per scenario: ${repeats.join(' or ')}. With more than one run, every row shows the run with the median throughput. Brackets give the lowest and highest value over all runs.`,
     '',
   );
   if (all.some((r) => r.quick))
@@ -298,7 +324,7 @@ export async function writeReport() {
         .filter(([, n]) => n > 0)
         .map(([k, n]) => `${n} ${k}`);
       md.push(
-        `| ${s.name} | ${v} | ${fmt(r.completed)} | ${r.confirmedPerSecond} | ${fmt(r.rejected)} | ${fmt(r.errors)} | ${r.e2eMs.p50} / ${r.e2eMs.p95} / ${r.e2eMs.p99} | ${r.requestMs.p95} | ${r.serverMs?.p95 ?? 'n/a'} | ${broken.length ? broken.join(', ') : 'ok'} |`,
+        `| ${s.name} | ${v} | ${fmt(r.completed)} | ${spread(r, 'confirmedPerSecond')} | ${fmt(r.rejected)} | ${fmt(r.errors)} | ${r.e2eMs.p50} / ${spread(r, 'e2eP95')} / ${r.e2eMs.p99} | ${r.requestMs.p95} | ${r.serverMs?.p95 ?? 'n/a'} | ${consistency(r, broken)} |`,
       );
     }
   }
@@ -308,28 +334,68 @@ export async function writeReport() {
     '',
   );
 
-  const failures = ['slow-payment', 'payment-outage', 'crash'].flatMap((name) =>
+  const failures = ['slow-payment', 'payment-outage', 'lost-answers', 'crash'].flatMap((name) =>
     VARIANTS.map((v) => get(v, name)).filter((r): r is Result => !!r),
   );
   if (failures.length) {
     md.push('## Failures', '');
     md.push(
-      '| Scenario | Variant | Rejected (reason) | Errors seen by clients | Answers slower than 1 s | Longest wait (ms) | Recovery after restart |',
+      '| Scenario | Variant | Rejected (reason) | Charged, no order | Errors seen by clients | Answers slower than 1 s | Longest wait (ms) | Recovery after restart (ms) |',
     );
-    md.push('|---|---|---|---:|---:|---:|---|');
+    md.push('|---|---|---|---:|---:|---:|---:|---|');
     for (const r of failures) {
       const reasons =
         Object.entries(r.reasons)
           .map(([k, n]) => `${n} ${k}`)
           .join(', ') || '0';
       md.push(
-        `| ${r.scenario} | ${r.variant} | ${reasons} | ${fmt(r.errors)} | ${fmt(r.slowAnswers)} | ${fmt(r.e2eMs.max)} | ${r.outage ? fmt(r.outage.recoveryMs, ' ms') : 'n/a'} |`,
+        `| ${r.scenario} | ${r.variant} | ${reasons} | ${spread(r, 'chargedWithoutOrder')} | ${spread(r, 'errors')} | ${fmt(r.slowAnswers)} | ${spread(r, 'longestWaitMs')} | ${r.outage ? spread(r, 'recoveryMs') : 'n/a'} |`,
       );
     }
     md.push('');
   }
 
-  md.push('## Running cost on this machine', '');
+  const net = all
+    .filter((r) => r.netMs)
+    .sort((a, b) => VARIANTS.indexOf(a.variant) - VARIANTS.indexOf(b.variant));
+  if (net.length) {
+    md.push('## With a network between the processes', '');
+    md.push(
+      'A proxy holds every packet between app and database, app and broker, and gateway and service. The delay is each way, so a round trip costs at least twice that.',
+      '',
+    );
+    const rows: string[] = [];
+    const skipped: string[] = [];
+    for (const r of net) {
+      const base = get(r.variant, r.scenario);
+      if (
+        !base ||
+        !isDeepStrictEqual(base.machine, r.machine) ||
+        base.concurrency !== r.concurrency ||
+        base.durationMs !== r.durationMs ||
+        base.quick !== r.quick
+      ) {
+        const reason = base
+          ? 'Machine or load settings differ from the baseline.'
+          : 'No baseline run.';
+        skipped.push(`- Skipped ${r.scenario} / ${r.variant} (${r.netMs} ms). ${reason}`);
+        continue;
+      }
+      rows.push(
+        `| ${r.scenario} | ${r.variant} | ${r.netMs} ms | ${spread(base, 'confirmedPerSecond')} | ${spread(r, 'confirmedPerSecond')} | ${spread(base, 'e2eP95')} | ${spread(r, 'e2eP95')} |`,
+      );
+    }
+    if (rows.length)
+      md.push(
+        '| Scenario | Variant | Delay | Confirmed/s, no delay | Confirmed/s, with delay | Answer p95, no delay (ms) | Answer p95, with delay (ms) |',
+        '|---|---|---:|---:|---:|---:|---:|',
+        ...rows,
+        '',
+      );
+    if (skipped.length) md.push(...skipped, '');
+  }
+
+  md.push(sameMachine ? '## Running cost on this machine' : '## Running cost', '');
   md.push('| Variant | Cold start (ms) | App memory idle / peak (MB) | Broker memory (MB) |');
   md.push('|---|---:|---|---:|');
   for (const v of VARIANTS) {
@@ -347,6 +413,7 @@ export async function writeReport() {
     md.push('| | Monolith | Microservices |');
     md.push('|---|---:|---:|');
     md.push(`| Lines of TypeScript (own) | ${stats.loc.monolith} | ${stats.loc.microservices} |`);
+    md.push(`| Extra for deferred payment | ${stats.loc.deferred} | built in |`);
     md.push(`| Lines shared by both (contract, SQL) | ${stats.loc.shared} | ${stats.loc.shared} |`);
     md.push(
       `| Deployable units | ${stats.deployableUnits.monolith} | ${stats.deployableUnits.microservices} |`,

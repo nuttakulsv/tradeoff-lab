@@ -1,6 +1,7 @@
 import { NATS_PORT, PROVIDER_PORT } from './infra.js';
 
-export type VariantName = 'monolith' | 'microservices';
+export type VariantName = 'monolith' | 'monolith-deferred' | 'microservices';
+export const VARIANTS: VariantName[] = ['monolith', 'monolith-deferred', 'microservices'];
 
 export interface ServiceSpec {
   name: string;
@@ -29,7 +30,7 @@ export function variantSpec(
   dbUrl: (db: string) => string,
   extra: Record<string, string> = {},
 ): VariantSpec {
-  if (name === 'monolith') {
+  if (name !== 'microservices') {
     return {
       name,
       baseUrl: 'http://127.0.0.1:4000',
@@ -53,6 +54,7 @@ export function variantSpec(
             RECOVERY_AFTER_MS: '10000',
             RECOVERY_INTERVAL_MS: '1000',
             ...extra,
+            PAYMENT_MODE: name === 'monolith-deferred' ? 'deferred' : 'sync',
           },
         },
       ],

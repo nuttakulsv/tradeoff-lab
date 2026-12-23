@@ -20,7 +20,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
-      - name: Contract tests against both variants
+      - name: Contract tests against every variant
         run: npm run lab -- contract all
       - name: Exercise patches still apply and pass the contract
         run: |

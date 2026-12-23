@@ -1,8 +1,9 @@
 {
   "loc": {
-    "shared": 375,
-    "monolith": 411,
-    "microservices": 707
+    "shared": 403,
+    "monolith": 441,
+    "deferred": 70,
+    "microservices": 693
   },
   "deployableUnits": {
     "monolith": 1,

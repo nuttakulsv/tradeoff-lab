@@ -1,6 +1,6 @@
 {
   "name": "tradeoff-lab",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "The same order system built as a modular monolith and as event-driven microservices, measured side by side.",
   "author": "nuttakulsv",
@@ -18,7 +18,7 @@
     "test": "vitest run",
     "lab": "tsx harness/cli.ts",
     "contract": "tsx harness/cli.ts contract all",
-    "bench": "tsx harness/cli.ts run all all && tsx harness/cli.ts stats && tsx harness/cli.ts report"
+    "bench": "tsx harness/cli.ts run all all --runs 3 && tsx harness/cli.ts stats && tsx harness/cli.ts report"
   },
   "dependencies": {
     "@nats-io/jetstream": "^3.4.0",

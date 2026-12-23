@@ -68,6 +68,10 @@ export class OrdersService implements OnModuleInit {
     if (order.status !== 'PENDING') return { order, created: true };
 
     const payment = await this.payments.charge(order.id, order.amount!);
+    if (!payment.ok && payment.kind === 'unavailable' && this.payments.canDefer) {
+      await this.payments.defer(order.id, order.amount!);
+      return { order, created: true };
+    }
     order = payment.ok
       ? await this.confirm(order.id, order.amount!, payment.chargeId)
       : await this.reject(
@@ -77,12 +81,18 @@ export class OrdersService implements OnModuleInit {
     return { order, created: true };
   }
 
-  async confirm(id: string, amount: number, chargeId: string): Promise<OrderRow> {
+  async confirm(
+    id: string,
+    amount: number,
+    chargeId: string,
+    clearDeferred = false,
+  ): Promise<OrderRow> {
     const confirmed = await tx(this.db, async (c) => {
       const row = await transition(c, id, ['PENDING'], { status: 'CONFIRMED' });
       if (row) {
         await this.inventory.commit(c, id);
         await this.payments.record(c, id, amount, chargeId);
+        if (clearDeferred) await this.payments.removeDeferred(c, id);
       }
       return row;
     });
@@ -91,10 +101,13 @@ export class OrdersService implements OnModuleInit {
     return confirmed;
   }
 
-  async reject(id: string, reason: RejectReason): Promise<OrderRow> {
+  async reject(id: string, reason: RejectReason, clearDeferred = false): Promise<OrderRow> {
     const rejected = await tx(this.db, async (c) => {
       const row = await transition(c, id, ['PENDING'], { status: 'REJECTED', reason });
-      if (row) await this.inventory.release(c, id);
+      if (row) {
+        await this.inventory.release(c, id);
+        if (clearDeferred) await this.payments.removeDeferred(c, id);
+      }
       return row;
     });
     return rejected ?? (await findOrder(this.db, id))!;

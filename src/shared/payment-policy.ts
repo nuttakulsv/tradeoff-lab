@@ -1,4 +1,4 @@
-import type { ChargeResult } from '../../shared/payment-client.js';
+import type { ChargeResult } from './payment-client.js';
 
 export type PaymentDecision =
   | { emit: 'payments.succeeded'; chargeId: string }
@@ -16,6 +16,7 @@ export function decidePayment(
   now: number,
   windowMs: number,
 ): PaymentDecision {
+  if (!result.ok && result.kind === 'unknown') return { retryInMs: 4000 };
   if (result.ok) return { emit: 'payments.succeeded', chargeId: result.chargeId };
   if (result.kind === 'declined') return { emit: 'payments.failed', reason: 'PAYMENT_DECLINED' };
   if (now - publishedAt >= windowMs)
