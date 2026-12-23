@@ -1,6 +1,7 @@
 # Results
 
-Machine: Apple M2, 8 cores, 8 GB RAM, darwin 24.3.0, Node v24.22.1. Everything (PostgreSQL, NATS, the fake payment provider, the load generator) ran on this one machine.
+Machine: Apple M2, 8 cores, 8 GB RAM, darwin 24.3.0, Node v24.22.1.
+Each run used one machine for PostgreSQL, NATS, the fake payment provider, and the load generator.
 
 Runs per scenario: 3. With more than one run, every row shows the run with the median throughput. Brackets give the lowest and highest value over all runs.
 
@@ -80,8 +81,8 @@ A proxy holds every packet between app and database, app and broker, and gateway
 
 | | Monolith | Microservices |
 |---|---:|---:|
-| Lines of TypeScript (own) | 441 | 693 |
-| Extra for deferred payment | 70 | built in |
+| Lines of TypeScript (own) | 458 | 693 |
+| Extra for deferred payment | 75 | built in |
 | Lines shared by both (contract, SQL) | 403 | 403 |
 | Deployable units | 1 | 5 |
 | Containers in docker-compose | 3 | 8 |

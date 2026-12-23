@@ -27,7 +27,7 @@ One Apple M2 laptop (8 cores, 8 GB), everything local, three runs per scenario. 
 Three results that are easy to miss:
 
 1. **"No answer" does not mean "no charge".** When the provider takes the money and the connection drops, the plain monolith tells the customer the payment failed. It happened in all three runs, to 154 to 336 customers.
-2. **One table fixes most of it.** Keeping unanswered payments in a table and charging again later gave the monolith the same result as the microservices in both payment scenarios, with 70 more lines and no broker. It does not help when the process itself dies.
+2. **One table fixes most of it.** Keeping unanswered payments in a table and charging again later gave the monolith the same result as the microservices in both payment scenarios, with 75 more lines and no broker. It does not help when the process itself dies.
 3. **One millisecond of network erased the monolith's lead.** With 1 ms each way between processes, 64 customers got 86 orders/s from the monolith and 79 from the microservices. [Row locks are the reason](#with-a-network-in-between).
 
 ## Quick start
@@ -135,7 +135,7 @@ Killing either monolith takes everything down: about 1,700 requests failed while
 
 |                                               | Monolith | Microservices |
 | --------------------------------------------- | -------: | ------------: |
-| Own TypeScript (non-blank, non-comment lines) |      441 |           693 |
+| Own TypeScript (non-blank, non-comment lines) |      458 |           693 |
 | Shared by both                                |      403 |           403 |
 | Deployable units                              |        1 |             5 |
 | Containers in docker-compose                  |        3 |             8 |
@@ -144,7 +144,7 @@ Killing either monolith takes everything down: about 1,700 requests failed while
 | Cold start of all processes                   |   514 ms |        907 ms |
 | Add a discount code: files / lines changed    |   3 / 51 |        4 / 69 |
 
-Deferred payment is 70 of the monolith's lines. The discount code change ([exercises/discount-code](exercises/discount-code)) stayed inside one context in both code bases, so the gap is small. CI applies both patches and runs the contract tests on them, so they keep working. A change that crosses contexts is the next exercise to add.
+Deferred payment is 75 of the monolith's lines. The discount code change ([exercises/discount-code](exercises/discount-code)) stayed inside one context in both code bases, so the gap is small. CI applies both patches and runs the contract tests on them, so they keep working. A change that crosses contexts is the next exercise to add.
 
 Rough monthly cloud cost for a small production setup with redundancy, using [DigitalOcean list prices](https://www.digitalocean.com/pricing/droplets) (checked 3 October 2026) at 1 USD = 33.5 THB (market rate on 2 October 2026):
 
@@ -182,7 +182,7 @@ What the numbers support: start with the modular monolith, keep the module bound
 - The variants share code, which makes the change exercise kinder to microservices than a polyrepo setup would be.
 - The cost table is an estimate, as described above.
 
-Decisions behind the lab are in [docs/decisions](docs/decisions).
+Decisions behind the lab are in [docs/decisions](docs/decisions). An article in Thai explains the lost-answers result: [No answer does not mean no charge](docs/articles/no-answer-is-not-no-charge.th.md).
 
 ## Contributing
 
