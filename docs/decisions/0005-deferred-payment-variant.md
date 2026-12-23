@@ -19,4 +19,5 @@ While adding it, we found a failure that v0.1 did not cover. A payment call that
 
 - The API of the third variant has two success answers: 201 most of the time, 202 when payment is late. Clients must handle both.
 - The table is a queue in the same database, so there is no broker to run. It also means the variant is down whenever the one process is down; the crash scenario shows that.
+- One gap remains. If a charge request is delayed and arrives after the provider has said that no charge exists, the money is taken for an order we have already rejected. This applies to every variant that gives up. Closing it needs reconciliation with the provider's records, or a provider that can cancel an idempotency key. The lab does neither.
 - The consistency column can now say "broken". Before v0.2 it was "ok" everywhere, which said more about the scenarios than about the variants.

@@ -177,6 +177,7 @@ What the numbers support: start with the modular monolith, keep the module bound
 - Three runs per scenario show how much a number moves. They are too few for a confidence interval.
 - The load orders only a few products, so stock rows are busier than in a shop with a large catalogue.
 - The monolith runs as one Node process. Running several replicas behind a load balancer would raise its throughput; the same is true for each microservice.
+- Asking the provider before giving up narrows the gap but does not close it: a charge request that arrives after the provider said "no such charge" can still take the money. No scenario covers this. A real system also needs regular reconciliation with the provider's records.
 - The outbox relay polls every 10 ms. LISTEN/NOTIFY would cut latency per hop.
 - The variants share code, which makes the change exercise kinder to microservices than a polyrepo setup would be.
 - The cost table is an estimate, as described above.
